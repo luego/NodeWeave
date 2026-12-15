@@ -102,6 +102,19 @@ Reviewed the staged diff, planner and editor boundaries, document validation, do
 
 Verified 104 unit tests, 16 integration tests, 35 Chromium tests, zero strict check diagnostics and a successful production build. Chromium decoded both downloads and checked pixels on offscreen cards and their wire. Tested malformed JSON, unsupported schemas, empty workspaces, blank drafts, independent imports and execution after reload. Browser checks ran on macOS. Linux remains unverified. Concurrent editing windows still share one local record.
 
-## Pending explicit approval
+## H7 — Testing and demonstration
 
-- [ ] H7 — Full verification and local demonstration programs
+- [x] Verify the full unit, integration and Playwright suites.
+- [x] Pass strict TypeScript and Svelte checks.
+- [x] Build and exercise the production application.
+- [x] Verify five local demos and edited variants, including a connected 20-node graph.
+- [x] Create, configure, connect, execute, clear, undo, reopen, export, import and delete programs.
+- [x] Verify the working application through its real UI and document behavior and limitations.
+
+### Review record
+
+Inspected the staged diff, existing test coverage, graph and workspace code, browser console and desktop and narrow screenshots. Existing suites cover model edits, definitions, port compatibility, validation, ordering, cycles, propagation, error paths, all operations, independent documents, recovery and file exchange. Added tests for fresh demo identities, layout, dependency coverage, offline execution after loading, changed inputs, JSON round trips and a continuous two-program workflow.
+
+The original budget layout fit at only 21% on a 1280 × 720 screen. Staggering the price and quantity columns raised the fitted zoom to 33% and kept all 20 nodes above the controls. Removed the builder's reliance on the last inserted node. Reviewed the corrected diff and verified the rendered layout. The welcome screen offers Open Demo. Keyboard shortcuts remain available through Help and the question mark key.
+
+Verified outputs of 20, true, "Hello, Ada!" with length 11, "Jacket" and 76. Passed 110 unit tests, 21 integration tests and 38 Chromium tests. The same browser suite passed against both development and production servers. Strict checks reported zero diagnostics and the production build succeeded. Chromium ran on macOS. Linux was not exercised. The local server is required on reload, and simultaneous editing windows can overwrite one another.

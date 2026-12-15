@@ -2,7 +2,7 @@ import { planGraph } from '../../engine/graph/plan'
 import { ports } from '../../engine/nodes/ports'
 import type { GraphNode, Kind, NodeData } from '../../models/node'
 import type { GraphEdge } from '../../models/connection'
-import { openProgram, schemaVersion, type Program, type Workspace } from '../workspace/programs'
+import { availableName, openProgram, schemaVersion, type Program, type Workspace } from '../workspace/programs'
 
 function record(value: unknown, field: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Expected an object for ${field}.`)
@@ -90,12 +90,7 @@ export function importJSON(state: Workspace, contents: string): Workspace {
   catch { throw new Error('Invalid JSON. Choose a JSON file exported by NodeWeave.') }
   const program = readProgram(raw)
   program.id = crypto.randomUUID()
-  const names = new Set(state.programs.map(p => p.name.toLowerCase()))
-  const original = program.name
-  for (let i = 2; names.has(program.name.toLowerCase()); i++) {
-    const suffix = ' (' + i + ')'
-    program.name = original.slice(0, 80 - suffix.length).replace(/[\ud800-\udbff]$/, '').trimEnd() + suffix
-  }
+  program.name = availableName(state, program.name)
   return openProgram({ ...state, programs: [...state.programs, program] }, program.id)
 }
 

@@ -1,6 +1,26 @@
 # NodeWeave
 
-NodeWeave is an offline-first visual programming environment under development. Build and run multiple independent programs with 17 built-in nodes.
+NodeWeave is an offline-first visual programming environment. Build and run multiple independent programs with 17 built-in nodes.
+
+## Try a demo
+
+Run `npm ci` and `npm run dev` from the repository root. Open the local URL printed by Vite in Chromium. Choose **Open Demo** on the welcome screen or **File → Open Demo** from any program. Pick an example and press **Run**. Each example opens as a new editable program and saves locally. Opening it again gives you a fresh copy.
+
+| Demo | What it computes | Initial output | Change an input and run again |
+| --- | --- | --- | --- |
+| Split the bill | (12 × 8 − 16) ÷ 4 | 20 | Set People to 2 for 40 |
+| Guest list | (Member OR Invited) AND NOT Room full | true | Set Room full to true for false |
+| Greeting builder | Join the greeting and recipient, then measure the result | "Hello, Ada!" and 11 | Set Recipient to 🌍 for "Hello, 🌍" and 8 |
+| What to wear | Choose a jacket below 20 °C | "Jacket" | Set Temperature to 20 for "T-shirt" |
+| Supply budget | Multiply five prices by quantities and add the costs across 20 nodes | 76 | Set Pens quantity to 8 for 80 |
+
+Click an input card and edit **Value** in Properties. Zoom in to inspect individual stages of the budget. To try error recovery, set People to 0 in Split the bill and run it. Click the error in Output to locate the Divide node, then restore a nonzero divisor and run again.
+
+## Execution and limitations
+
+Run validates the whole graph and evaluates each node once in dependency order. A missing input, cycle or incompatible wire prevents execution. Select evaluates both upstream branches, so an error on either branch stops the run. String length counts Unicode code points. Editing a value or wire clears stale results. See [execution behavior](docs/execution-engine.md).
+
+The MVP supports synchronous, acyclic programs with numbers, strings and Booleans. Loops, custom node code and live execution are outside the MVP. All examples and assets are local. Keep the local server running to open or reload the page. IndexedDB is scoped to the browser profile and origin, so changing the hostname or port opens a different workspace.
 
 ## Manage programs
 
@@ -59,6 +79,7 @@ Use npm and Node.js 22.12+ (tested with 22.23.2). Install dependencies once with
 | `npm run test:e2e` | Run Chromium tests with a temporary Vite server on 127.0.0.1 port 4173 |
 | `npm run build` | Build static assets in dist |
 | `npm run preview` | Serve the production build locally |
+| `NODEWEAVE_PREVIEW=1 npm run test:e2e` | Run the Chromium suite against the latest production build after running `npm run build` |
 
 For browser testing, install the matching Chromium binary once with `npm exec -- playwright install chromium`. On Linux, use `npm exec -- playwright install --with-deps chromium` if system dependencies are missing. Stop any server on port 4173 before running the suite.
 

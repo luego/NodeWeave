@@ -37,11 +37,21 @@ export function deleteProgram(state: Workspace, id: string): Workspace {
   return { ...closeTab(state, id), programs: state.programs.filter(p => p.id !== id) }
 }
 
-export function createProgram(state: Workspace, name: string, source?: Program): Workspace {
+export function availableName(state: Workspace, original: string) {
+  const names = new Set(state.programs.map(p => p.name.toLowerCase()))
+  let name = original
+  for (let i = 2; names.has(name.toLowerCase()); i++) {
+    const suffix = ' (' + i + ')'
+    name = original.slice(0, 80 - suffix.length).replace(/[\ud800-\udbff]$/, '').trimEnd() + suffix
+  }
+  return name
+}
+
+export function createProgram(state: Workspace, name: string, source?: Graph & { viewport?: Program['viewport'] }): Workspace {
   const now = Date.now()
   const program: Program = {
     id: crypto.randomUUID(), name: name.trim(), createdAt: now, modifiedAt: now, schemaVersion,
-    viewport: source ? { ...source.viewport } : { x: 0, y: 0, zoom: 1 },
+    viewport: source?.viewport ? { ...source.viewport } : { x: 0, y: 0, zoom: 1 },
     ...(source ? graphOf(source) : { nodes: [], edges: [] }),
   }
   return openProgram({ ...state, programs: [...state.programs, program] }, program.id)

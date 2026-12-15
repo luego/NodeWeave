@@ -23,6 +23,8 @@
 
   import { download, type Format } from './features/persistence/files'
   import { importJSON } from './features/persistence/document'
+  import DemoDialog from './features/workspace/DemoDialog.svelte'
+  import { openDemo, type Demo } from './features/workspace/demos'
   import ProgramDialog, { type Action } from './features/workspace/ProgramDialog.svelte'
   import { closeTab, createProgram, deleteProgram, editActive, EditHistory, graphOf, openProgram,
     type Graph, type Workspace } from './features/workspace/programs'
@@ -38,6 +40,7 @@
     if (id && !histories.has(id)) histories.set(id, new EditHistory())
   }
   untrack(() => ensureHistoryFor(workspace.active))
+  let demoDialog: DemoDialog
   let command: ProgramDialog
   let tabs: HTMLElement
   let status = $state('Saving…')
@@ -135,6 +138,13 @@
       viewport = active ? { ...active.viewport } : { x: 0, y: 0, zoom: 1 }
     }
     if (width < 760) layout.Explorer = layout.Properties = false
+  }
+
+  async function startDemo(demo: Demo) {
+    switchTo(openDemo(workspace, demo))
+    layout.Output = true
+    await tick()
+    tools?.fit()
   }
 
   function confirm(action: Action, name: string) {
@@ -357,6 +367,7 @@
           <div class="dropdown">
             {#if name === 'File'}
               <button onclick={() => { closeMenu(); command.show('New Program') }}>New Program</button>
+              <button onclick={() => { closeMenu(); demoDialog.show() }}>Open Demo</button>
               <button disabled={!workspace.programs.length} onclick={focusPrograms}>Open Program</button>
               {#each (['Rename Program', 'Duplicate Program', 'Delete Program'] as const) as action}
                 <button disabled={!active} onclick={() => { closeMenu(); command.show(action, active?.name) }}>{action}</button>
@@ -408,6 +419,7 @@
 </header>
 
 <div class="workspace flex min-h-0 min-w-0">
+  <DemoDialog bind:this={demoDialog} open={startDemo}/>
   <ProgramDialog bind:this={command} programs={workspace.programs} {confirm}/>
   <Explorer bind:this={explorer} {workspace} create={() => command.show('New Program')}
     open={id => switchTo(openProgram(workspace, id))} {add} hidden={!layout.Explorer}/>
@@ -455,13 +467,14 @@
                 await tick()
                 explorer.focusSearch()
               }}>Search nodes</button>
-              <button onclick={() => show('Keyboard shortcuts')}><Keyboard/>Keyboard shortcuts</button>
+              <button onclick={() => demoDialog.show()}><BookOpen/>Open Demo</button>
             </div>
           {:else}
             <p>{workspace.programs.length ? 'Reopen a program in Explorer or start a new one.' : 'Create your first visual program.'}</p>
             <div class="actions flex flex-wrap justify-center gap-3">
               <button class="primary" onclick={() => command.show('New Program')}>Create program</button>
               <button disabled={!!busy} onclick={chooseFile}>Import JSON</button>
+              <button onclick={() => demoDialog.show()}>Open Demo</button>
               {#if workspace.programs.length}
                 <button onclick={focusPrograms}>Open program</button>
               {/if}

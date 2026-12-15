@@ -4,6 +4,8 @@ Vite serves index.html. src/main.ts mounts App.svelte and loads the Tailwind and
 
 ## Interactive editor
 
+The [local demo builders](../src/features/workspace/demos.ts) create ordinary program documents on demand. Each builder uses the same node defaults and port definitions as the editor. Opening a demo allocates fresh IDs and resolves name collisions using the same rule as JSON import. The editor fits the new graph after mounting it. Execution, undo, persistence and export use the existing program paths.
+
 App binds the transient nodes, edges and viewport to Svelte Flow. The renderer manages pointer interactions, selection and measurements. NodeCard renders the category and configured text. ViewportTools uses the Flow context for viewport commands. Properties sends edits back by ID.
 
 The NodeWeave model in src/models/node.ts contains the catalog and plain typed records for identity, graph coordinates, kind, label, notes and configured input value. src/features/graph-editor/edit.ts creates and copies records without UI imports. Its toModel projection drops renderer state before copying. The editor converts the viewport center into graph space when inserting a node. Pan and zoom do not rewrite graph positions. The integration suite exercises JSON round trips without mounting Svelte.
