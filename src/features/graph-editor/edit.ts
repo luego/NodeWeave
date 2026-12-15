@@ -1,6 +1,6 @@
 import type { GraphNode, Kind, Point } from '../../models/node'
 
-export const size = { width: 188, height: 88 }
+export const size = { width: 188, height: 152 }
 
 export function createNode(kind: Kind, position: Point): GraphNode {
   return { id: crypto.randomUUID(), position, data: { kind, label: kind, notes: '' } }
@@ -21,7 +21,7 @@ export function duplicate(nodes: GraphNode[]): GraphNode[] {
 
 export function insertionPoint(nodes: GraphNode[], center: Point, width: number, height: number): Point {
   const origin = { x: Math.round(center.x - size.width / 2), y: Math.round(center.y - size.height / 2) }
-  const dx = size.width + 24
+  const dx = size.width + 64
   const dy = size.height + 24
   const cols = Math.max(0, Math.floor((width - size.width) / (2 * dx)))
   const rows = Math.max(0, Math.floor((height - size.height) / (2 * dy)))

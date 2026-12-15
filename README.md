@@ -1,6 +1,6 @@
 # NodeWeave
 
-NodeWeave is an offline-first visual programming environment under development. H1 provides one temporary graph editor. **Reloading clears the canvas.** Programs, persistence, ports, connections, input values and execution are outside this milestone.
+NodeWeave is an offline-first visual programming environment under development. H2 provides one temporary graph editor with typed connections. **Reloading clears the canvas.** Program management, persistence, input values and execution are outside this milestone.
 
 ## Editing
 
@@ -9,6 +9,12 @@ NodeWeave is an offline-first visual programming environment under development. 
 - Click to select. Use Ctrl-click on Linux or Command-click on macOS to select multiple nodes. Shift-drag on the background to select a rectangle. Drag the selection to move it together.
 - Edit a single node's label, notes and X/Y coordinates in Properties. The label does not change its kind. Use Edit or Properties to duplicate or delete a selection.
 - Ctrl or Command with A selects all and with D duplicates. Delete and Backspace remove selected nodes. Text fields keep their native shortcuts. Press **?** for the shortcut list.
+
+## Connections
+
+Drag a filled output on the right to a hollow input on the left, or click the ports in sequence. Escape cancels a pending click. Each input accepts one wire. An output can feed multiple inputs. Select a wire and use Delete, Backspace, Properties or Edit to remove it. Deleting nodes removes their attached wires. Duplicate copies node configurations only.
+
+Number, String and Boolean must match without conversion. **Any** marks a port awaiting one of those types. Equal compares matching types. Select requires a Boolean condition and matching choices and result. Display Result accepts any one type. Removing a wire releases constraints that no other wire imposes. The editor explains rejected connections, including cycles, without changing the graph.
 
 ## Local setup
 

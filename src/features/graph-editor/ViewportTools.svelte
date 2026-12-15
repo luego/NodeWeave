@@ -1,9 +1,11 @@
 <script lang="ts">
-  import { useSvelteFlow } from '@xyflow/svelte'
+  import { useSvelteFlow, useSvelteFlowStore } from '@xyflow/svelte'
   import { Plus, Minus, Scan, Grid3x3 } from '@lucide/svelte'
 
   let { zoom, empty, grid = $bindable() }: { zoom: number; empty: boolean; grid: boolean } = $props()
   const flow = useSvelteFlow()
+  const store = useSvelteFlowStore()
+  export function cancelClick() { store.clickConnectStartHandle = null }
   export function zoomIn() { void flow.zoomIn() }
   export function zoomOut() { void flow.zoomOut() }
   export function reset() { void flow.setViewport({ x: 0, y: 0, zoom: 1 }) }

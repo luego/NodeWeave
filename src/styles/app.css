@@ -115,3 +115,20 @@ dialog p { margin-top: 14px }
   footer { gap: 4px; font-size: 10px }
   footer .divider { margin: 0 2px }
 }
+
+.canvas .svelte-flow {
+  --xy-edge-stroke: var(--secondary);
+  --xy-edge-stroke-selected: var(--highlight);
+  --xy-edge-stroke-width: 2.5;
+  --xy-connectionline-stroke: var(--highlight);
+  --xy-connectionline-stroke-width: 2;
+}
+.canvas .svelte-flow__edge.selected .svelte-flow__edge-path { stroke-width: 4; stroke-dasharray: 8 3 }
+.canvas .svelte-flow__edge:hover .svelte-flow__edge-path { stroke: var(--text) }
+.connection-issue {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 6;
+  display: flex; align-items: center; gap: 9px; padding: 4px 6px 4px 12px;
+  background: var(--panel); border: 1px solid var(--error); border-radius: 4px;
+  width: max-content; max-width: 95%; font-size: 12px;
+}
+.connection-issue > svg { color: var(--error) }

@@ -26,11 +26,11 @@ test('copies have independent identities and preserve group spacing and configur
 test('adds a second node clear of the first at the viewport center', () => {
   const center = { x: 42, y: -64 }
   const first = createNode('String', insertionPoint([], center, 800, 500))
-  expect(first.position).toEqual({ x: -52, y: -108 })
+  expect(first.position).toEqual({ x: -52, y: -140 })
   expect(insertionPoint([first], center, 800, 500).x).toBeGreaterThan(136)
 })
 
 test('crowded canvases expand without reusing an occupied position', () => {
-  const nodes = Array.from({ length: 7 }, (_, i) => createNode('Number', { x: i * 212, y: 0 }))
-  expect(insertionPoint(nodes, { x: 94, y: 44 }, 190, 90)).toEqual({ x: 1484, y: 0 })
+  const nodes = Array.from({ length: 7 }, (_, i) => createNode('Number', { x: i * 252, y: 0 }))
+  expect(insertionPoint(nodes, { x: 94, y: 76 }, 190, 152)).toEqual({ x: 1764, y: 0 })
 })

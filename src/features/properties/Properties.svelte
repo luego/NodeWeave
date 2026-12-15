@@ -2,8 +2,9 @@
   import { SlidersHorizontal, SquareDashedMousePointer, Copy, Trash2 } from '@lucide/svelte'
   import type { GraphNode, Point } from '../../models/node'
 
-  let { selection, copy, remove, update }: {
+  let { selection, edgeCount, copy, remove, update }: {
     selection: GraphNode[]
+    edgeCount: number
     copy: () => void
     remove: () => void
     update: (node: GraphNode) => void
@@ -19,15 +20,18 @@
 
 <aside class="properties" aria-label="Properties">
   <h2 class="heading"><SlidersHorizontal/>Properties</h2>
-  {#if !selection.length}
+  {#if !selection.length && !edgeCount}
     <div class="empty flex flex-col items-center text-center">
       <SquareDashedMousePointer size={36} strokeWidth={1.25}/>
       <h3>No selection</h3>
-      <p>Select a node to edit its properties.</p>
+      <p>Select a node or connection.</p>
     </div>
   {:else}
     <div class="fields">
-      {#if selection.length === 1}
+      {#if edgeCount}
+        <h3>{edgeCount} {edgeCount === 1 ? 'connection' : 'connections'} selected</h3>
+        {#if selection.length}<p>{selection.length} {selection.length === 1 ? 'node' : 'nodes'} selected</p>{/if}
+      {:else if selection.length === 1}
         {#key node.id}
           <h3>{node.data.kind}</h3>
           <label>Label<input value={node.data.label} maxlength="80" placeholder={node.data.kind}
@@ -48,7 +52,7 @@
         <h3>{selection.length} nodes selected</h3>
       {/if}
       <div class="flex gap-2">
-        <button onclick={copy}><Copy/>Duplicate</button>
+        {#if selection.length}<button onclick={copy}><Copy/>Duplicate</button>{/if}
         <button onclick={remove}><Trash2/>Delete</button>
       </div>
     </div>

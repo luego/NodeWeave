@@ -26,9 +26,22 @@ Reviewed the Git diff, model boundary, actual Chromium workflows, screenshots, k
 
 Regression coverage includes text-field shortcuts, empty search, group moves, duplicate isolation, menu actions, grid visibility, pointer-centered zoom, insertion after pan and zoom, and narrow screens. Rechecked the corrected changes. Six unit tests, one integration test and ten Chromium tests passed. Strict checks and production build passed. Chromium ran on macOS. Linux remains untested. The canvas is temporary.
 
+## H2 — Ports and connections
+
+- [x] Connect typed ports interactively by drag or two clicks.
+- [x] Reject incompatible directions, types, occupied inputs and cycles with feedback.
+- [x] Verify wire endpoints remain attached when nodes move.
+- [x] Select and delete wires, and remove associated wires on node deletion.
+- [x] Cover connection validation with standalone unit tests.
+
+### Review record
+
+Reviewed the Git diff, renderer callbacks, typed port definitions, validation, deletion, tests and Chromium screenshots. The initial strict Flow mode rejected same-direction gestures before the editor could show an explanation. Routed those attempts through NodeWeave validation and retained the pre-insertion check. Added a pending port outline, Escape cancellation and cleanup when starting another gesture or removing nodes. Added Chromium regression tests for wrong directions and cancellation. Updated H1 placement expectations for taller cards and wider wire spacing.
+
+Rechecked the corrections. Verification covered primitive mismatches, shared Equal and Select constraints, fan-out, duplicate inputs, self-links, indirect cycles, edge selection, node moves and deletion. The editor remains temporary. No execution engine is included. Chromium ran on macOS, with Linux untested.
+
 ## Pending explicit approval
 
-- [ ] H2 — Ports and connections
 - [ ] H3 — Standalone execution engine
 - [ ] H4 — Node operations and execution controls
 - [ ] H5 — Multiple visual programs
