@@ -1,17 +1,21 @@
 <script lang="ts">
-  import { ArrowRightToLine, ArrowRightFromLine, Calculator, Equal, Split, GitFork,
-    Type, ChevronRight, FolderOpen, Blocks, Plus, Search } from '@lucide/svelte'
+  import { ChevronRight, FolderOpen, Blocks, Plus, Search } from '@lucide/svelte'
+  import { searchLibrary, type Kind } from '../models/node'
+  import { categoryIcons } from '../features/node-library/icons'
 
-  let { hidden }: { hidden: boolean } = $props()
-  const categories = [
-    { name: 'Input', icon: ArrowRightToLine, items: ['Number', 'String', 'Boolean'] },
-    { name: 'Math', icon: Calculator, items: ['Add', 'Subtract', 'Multiply', 'Divide'] },
-    { name: 'Comparison', icon: Equal, items: ['Equal', 'Greater Than', 'Less Than'] },
-    { name: 'Logic', icon: Split, items: ['AND', 'OR', 'NOT'] },
-    { name: 'String', icon: Type, items: ['Concatenate', 'Length'] },
-    { name: 'Conditional', icon: GitFork, items: ['Select'] },
-    { name: 'Output', icon: ArrowRightFromLine, items: ['Display Result'] },
-  ]
+  let { hidden, add }: { hidden: boolean; add: (kind: Kind) => void } = $props()
+  let search: HTMLInputElement
+  export function focusSearch() { search.focus() }
+  let query = $state('')
+  let results = $derived(searchLibrary(query))
+  let expanded = $state(new Set<string>(['Input']))
+
+  function toggle(name: string) {
+    const next = new Set(expanded)
+    if (next.has(name)) next.delete(name)
+    else next.add(name)
+    expanded = next
+  }
 </script>
 
 <aside {hidden} class="explorer" aria-label="Explorer">
@@ -23,18 +27,31 @@
   </details>
   <button class="add icon" disabled title="Program creation is unavailable" aria-label="New program"><Plus/></button>
   <h2 class="heading"><Blocks/> Node library</h2>
-  <label class="search flex items-center gap-2"><Search size={15}/><input disabled placeholder="Search nodes…" aria-label="Search nodes"/></label>
-  {#each categories as category}
-    <details class="category">
-      <summary style:--color={'var(--' + category.name.toLowerCase() + ')'}>
-        <ChevronRight size={14} class="arrow"/>
-        <category.icon size={17} color="var(--color)"/>
-        {category.name}
-        <span class="ml-auto text-xs">{category.items.length}</span>
-      </summary>
-      <ul aria-label="Planned nodes">
-        {#each category.items as item}<li>{item}</li>{/each}
-      </ul>
-    </details>
+  <label class="search flex items-center gap-2"><Search size={15}/><input bind:this={search} type="search" bind:value={query} placeholder="Search nodes…" aria-label="Search nodes"/></label>
+  {#each results as { category, items } (category)}
+    {@const Icon = categoryIcons[category]}
+    {@const open = !!query.trim() || expanded.has(category)}
+    <div class="category" style:--color={'var(--' + category.toLowerCase() + ')'}>
+      {#snippet title()}
+        <Icon size={17} color="var(--color)"/>{category}
+        <span class="ml-auto text-xs">{items.length}</span>
+      {/snippet}
+      {#if query.trim()}
+        <h3 class="group-title">{@render title()}</h3>
+      {:else}
+        <button class="group-title" aria-expanded={open} onclick={() => toggle(category)}>
+          <ChevronRight size={14} class="arrow"/>{@render title()}
+        </button>
+      {/if}
+      {#if open}
+        {#each items as kind}
+          <button class="library-item" aria-label={'Add ' + kind} onclick={() => add(kind)}>
+            {kind}<Plus class="ml-auto"/>
+          </button>
+        {/each}
+      {/if}
+    </div>
+  {:else}
+    <p class="empty p-5" role="status">No matching nodes</p>
   {/each}
 </aside>

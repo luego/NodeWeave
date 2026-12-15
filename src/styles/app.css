@@ -33,7 +33,7 @@ button, summary, .heading, .tab {
 button, summary { cursor: pointer }
 button { justify-content: center; padding: 6px 10px; border-radius: 4px }
 button:disabled, input:disabled { cursor: not-allowed; color: #869491 }
-button:enabled:hover, summary:hover, button[aria-expanded=true] { background: var(--border) }
+button:enabled:hover, summary:hover, nav button[aria-expanded=true] { background: var(--border) }
 button:enabled:active { background: #36514d }
 :focus-visible { outline: 2px solid var(--highlight); outline-offset: -2px }
 svg { flex: none }
@@ -64,18 +64,24 @@ details[open] > summary .arrow { transform: rotate(90deg) }
 .search { background: var(--chrome); border: var(--line); margin: 13px 12px 7px; border-radius: 4px; padding: 7px 10px; color: #899a98 }
 input { width: 100%; min-width: 0 }
 input::placeholder { color: inherit }
-.category summary { padding: 9px 17px 9px 13px; gap: 11px }
-.category li { padding: 4px 0 4px 67px; color: var(--muted) }
+input[type=search] { color: var(--text); outline: none }
+input[type=search]::placeholder { color: var(--muted) }
+.search:focus-within { border-color: var(--highlight) }
+.group-title { display: flex; align-items: center; margin: 0; width: 100%; padding: 9px 17px 9px 13px; gap: 11px; font-size: 13px }
+.group-title[aria-expanded=true] .arrow { transform: rotate(90deg) }
+.library-item { padding: 5px 17px 5px 64px; width: 100%; color: var(--muted) }
+.library-item:hover { color: var(--text) }
+.library-item svg { width: 13px; height: 13px }
 .properties .empty { padding: 54px 22px }
 h3 { margin: 14px 0 4px; color: var(--text); font-weight: 550; font-size: 14px }
 .tab { height: 39px; background: var(--background); border-top: 2px solid var(--highlight); border-right: var(--line); padding: 0 24px 0 16px; width: fit-content; color: var(--text); font-weight: 500 }
 .tab svg { color: var(--highlight) }
-.canvas {
-  flex: 1; overflow: auto; display: flex;
-  background-image: radial-gradient(circle, #2c373a 1px, transparent 1.1px);
-  background-size: 21px 21px;
-}
-.welcome { margin: auto; padding: 24px 12px 42px; width: 100% }
+.canvas { position: relative; isolation: isolate; flex: 1; min-height: 0; overflow: hidden }
+.canvas .svelte-flow { --xy-background-color: var(--background); --xy-selection-border: 1px solid var(--highlight); --xy-selection-background-color: #36b99c1a }
+.welcome { position: absolute; inset: 0; margin: auto; height: fit-content; padding: 0 12px 40px; pointer-events: none; user-select: none }
+.welcome button { pointer-events: auto }
+@media (max-height: 640px) { .welcome img { display: none } }
+@media (max-height: 480px) { .welcome h1, .welcome p { display: none } }
 .welcome img { width: clamp(190px, 30vh, 278px) }
 h1 { font-size: clamp(21px, 2vw, 28px); font-weight: 620; letter-spacing: -.8px; margin: 14px 0 6px }
 .welcome p { font-size: 14px; max-width: 350px; line-height: 1.6 }
@@ -98,12 +104,13 @@ dialog p { margin-top: 14px }
 @media (max-width: 759px) {
   aside { position: absolute; inset-block: 50px 28px; z-index: 2 }
   .properties { right: 0 }
-  nav > button, header .divider, button:disabled:not(.add) { display: none }
+  nav > button, header .divider, header > div button:disabled { display: none }
   header, footer { padding: 0 6px }
   .brand { margin-right: 5px }
   .dropdown { position: fixed; top: 46px; left: 50%; transform: translateX(-50%) }
 }
 @media (max-width: 480px) {
+  nav button { padding-inline: 6px }
   .brand { font-size: 0; gap: 0 }
   footer { gap: 4px; font-size: 10px }
   footer .divider { margin: 0 2px }

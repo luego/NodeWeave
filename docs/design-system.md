@@ -19,3 +19,7 @@ Use the custom properties in src/styles/app.css. Compact graphite panels surroun
 Use a darker emerald fill for white button text. Show hover fills, visible focus outlines, pressed states and native disabled controls. Pair color with icons and labels. Categories use teal Input, amber Math, muted blue Comparison, coral Logic, sage String, ochre Conditional and emerald Output. Future port indicators must distinguish data types independently of category colors and explain incompatibility with text.
 
 Below 1040px show at most one sidebar. Below 760px use overlay drawers. Preserve the output toggle across width changes.
+
+## Interactive canvas
+
+The dotted grid follows the viewport. Use the lower-left toolbar for zoom, reset, fit and grid visibility. Node cards measure 188 by 88 graph units. Each header pairs a category icon with a node kind over a restrained category tint. Labels and notes truncate on the card and remain editable in Properties. A teal outline and the Properties panel identify the selection. Group selection exposes duplicate and delete actions.

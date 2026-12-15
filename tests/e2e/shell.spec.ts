@@ -14,10 +14,13 @@ test('opens locally with an idle shell and no browser errors', async ({ page, ba
   await expect(page.getByText('No programs yet')).toBeVisible()
   await expect(page.getByText('No selection')).toBeVisible()
   await expect(page.getByText('Idle')).toBeVisible()
-  for (const name of ['File', 'Edit', 'New program', 'Run Program', 'Reset Execution']) {
+  for (const name of ['File', 'New program', 'Run Program', 'Reset Execution']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeDisabled()
   }
-  await expect(page.getByPlaceholder('Search nodes…')).toBeDisabled()
+  await expect(page.getByPlaceholder('Search nodes…')).toBeEnabled()
+  await page.getByRole('button', { name: 'Edit', exact: true }).click()
+  await expect(page.getByText('Delete Selection')).toBeDisabled()
+  await page.keyboard.press('Escape')
   await page.getByText('Math', { exact: false }).first().click()
   await expect(page.getByText('Multiply')).toBeVisible()
   await page.getByText('Programs', { exact: true }).click()

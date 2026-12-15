@@ -1,6 +1,14 @@
 # NodeWeave
 
-An offline-first visual programming environment under development. H0 provides the Svelte application shell. Open **Workspace guide** for a tour, expand library categories to browse planned nodes, or use **View** to arrange panels. Press **?** for shortcuts. File, Edit, search, creation and execution are disabled. There is no graph editing, storage or runtime yet.
+NodeWeave is an offline-first visual programming environment under development. H1 provides one temporary graph editor. **Reloading clears the canvas.** Programs, persistence, ports, connections, input values and execution are outside this milestone.
+
+## Editing
+
+- Search the library by name or category. Click an item to add and select it. The editor locates space near the center and fits the view when necessary.
+- Drag nodes to move them. Drag the background to pan and scroll to zoom at the pointer. Use the canvas toolbar or View menu for zoom, fit, reset and grid visibility.
+- Click to select. Use Ctrl-click on Linux or Command-click on macOS to select multiple nodes. Shift-drag on the background to select a rectangle. Drag the selection to move it together.
+- Edit a single node's label, notes and X/Y coordinates in Properties. The label does not change its kind. Use Edit or Properties to duplicate or delete a selection.
+- Ctrl or Command with A selects all and with D duplicates. Delete and Backspace remove selected nodes. Text fields keep their native shortcuts. Press **?** for the shortcut list.
 
 ## Local setup
 

@@ -1,3 +1,4 @@
+import '@xyflow/svelte/dist/style.css'
 import { mount } from 'svelte'
 import './styles/app.css'
 import App from './App.svelte'

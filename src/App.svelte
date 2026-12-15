@@ -1,9 +1,55 @@
 <script lang="ts">
-  import { PanelLeft, PanelBottom, PanelRight, Play, RotateCcw, House, SlidersHorizontal,
-    SquareDashedMousePointer, Terminal, ChevronDown, Check, X, Keyboard, BookOpen,
+  import { PanelLeft, PanelBottom, PanelRight, Play, RotateCcw, FileCode2,
+    Terminal, ChevronDown, Check, X, Keyboard, BookOpen,
     Circle, Clock3, HardDrive, Workflow, Cable, CircleHelp } from '@lucide/svelte'
+  import { tick } from 'svelte'
   import Explorer from './components/Explorer.svelte'
   import { initialLayout, panels, toggle, type Panel } from './features/workspace/layout'
+
+  import { Background, SvelteFlow, type Node as FlowNode } from '@xyflow/svelte'
+  import type { GraphNode, Kind, NodeData } from './models/node'
+  import { createNode, duplicate, insertionPoint, size } from './features/graph-editor/edit'
+  import NodeCard from './features/graph-editor/NodeCard.svelte'
+  import ViewportTools from './features/graph-editor/ViewportTools.svelte'
+  import Properties from './features/properties/Properties.svelte'
+
+  const nodeTypes = { card: NodeCard }
+  let nodes = $state.raw<FlowNode<NodeData>[]>([])
+  let selection = $derived(nodes.filter(n => n.selected))
+  let explorer: Explorer
+  let canvas: HTMLElement
+  let viewport = $state({ x: 0, y: 0, zoom: 1 })
+  let tools: ViewportTools
+  let grid = $state(true)
+
+  async function insert(items: GraphNode[]) {
+    nodes = [
+      ...nodes.map(n => n.selected ? { ...n, selected: false } : n),
+      ...items.map(n => ({ ...n, type: 'card', selected: true })),
+    ]
+    if (width < 760) layout.Explorer = false
+    const { x, y, zoom } = viewport
+    if (items.some(({ position }) => position.x * zoom + x < 0 || position.y * zoom + y < 0 ||
+      (position.x + size.width) * zoom + x > canvas.clientWidth ||
+      (position.y + size.height) * zoom + y > canvas.clientHeight)) {
+      await tick()
+      tools.fit()
+    }
+  }
+
+  function add(kind: Kind) {
+    const { x, y, zoom } = viewport
+    const center = { x: (canvas.clientWidth / 2 - x) / zoom, y: (canvas.clientHeight / 2 - y) / zoom }
+    const point = insertionPoint(nodes, center, canvas.clientWidth / zoom, canvas.clientHeight / zoom)
+    void insert([createNode(kind, point)])
+  }
+
+  function copy() { if (selection.length) void insert(duplicate(selection)) }
+  function remove() { nodes = nodes.filter(n => !n.selected) }
+  function selectAll() { nodes = nodes.map(n => ({ ...n, selected: true })) }
+  function update(node: GraphNode) {
+    nodes = nodes.map(n => n.id === node.id ? { ...n, data: node.data, position: node.position } : n)
+  }
 
   const icons = { Explorer: PanelLeft, Output: PanelBottom, Properties: PanelRight }
   let width = $state(window.innerWidth)
@@ -33,7 +79,18 @@
 
   function keydown(event: KeyboardEvent) {
     if (event.key === 'Escape') closeMenu()
-    if (dialog.open || event.repeat || event.ctrlKey || event.metaKey || event.altKey) return
+    if (dialog.open || event.repeat || event.altKey || event.isComposing ||
+        (event.target instanceof HTMLElement && event.target.closest('input, textarea, [contenteditable]'))) return
+    if (event.ctrlKey || event.metaKey) {
+      const key = event.key.toLowerCase()
+      if (key === 'a' || key === 'd') {
+        event.preventDefault()
+        if (key === 'a') selectAll()
+        else copy()
+      }
+      return
+    }
+    if (event.key === 'Delete' || event.key === 'Backspace') remove()
     if (event.key === '?') show('Keyboard shortcuts')
     const panel = panels.find(p => p[0].toLowerCase() === event.key.toLowerCase())
     if (panel) change(panel)
@@ -55,18 +112,27 @@
 <header class="flex items-center">
   <div class="brand flex items-center gap-2"><img src="/mark.svg" alt="" width="25"/>NodeWeave</div>
   <nav bind:this={nav} class="flex" aria-label="Application">
-    <button disabled>File</button><button disabled>Edit</button>
-    {#each ['View', 'Help'] as name}
+    <button disabled>File</button>
+    {#each ['Edit', 'View', 'Help'] as name}
       <div class="relative">
         <button aria-expanded={menu === name} onclick={() => menu = menu === name ? '' : name}>{name}</button>
         {#if menu === name}
           <div class="dropdown">
-            {#if name === 'View'}
+            {#if name === 'Edit'}
+              <button disabled={!selection.length} onclick={() => { copy(); closeMenu() }}>Duplicate Selection</button>
+              <button disabled={!selection.length} onclick={() => { remove(); closeMenu() }}>Delete Selection</button>
+              <button disabled={!nodes.length} onclick={() => { selectAll(); closeMenu() }}>Select All</button>
+            {:else if name === 'View'}
               {#each panels as panel}
                 <button aria-pressed={layout[panel]} onclick={() => change(panel)}>
                   <Check class={layout[panel] ? '' : 'invisible'}/>{panel}<kbd>{panel[0]}</kbd>
                 </button>
               {/each}
+              <button disabled={viewport.zoom >= 2} onclick={() => { tools.zoomIn(); closeMenu() }}>Zoom In</button>
+              <button disabled={viewport.zoom <= 0.2} onclick={() => { tools.zoomOut(); closeMenu() }}>Zoom Out</button>
+              <button disabled={!nodes.length} onclick={() => { tools.fit(); closeMenu() }}>Fit View</button>
+              <button onclick={() => { tools.reset(); closeMenu() }}>Reset View</button>
+              <button aria-pressed={grid} onclick={() => { grid = !grid; closeMenu() }}>Toggle Grid</button>
               <button onclick={() => { layout = initialLayout(width); closeMenu() }}>Reset layout</button>
             {:else}
               <button onclick={() => show('Workspace guide')}><BookOpen/>Workspace guide</button>
@@ -90,19 +156,31 @@
 </header>
 
 <div class="workspace flex min-h-0">
-  <Explorer hidden={!layout.Explorer}/>
+  <Explorer bind:this={explorer} {add} hidden={!layout.Explorer}/>
   <main class="flex min-w-0 flex-1 flex-col">
-    <div class="tabs"><div class="tab"><House/>Welcome</div></div>
-    <section class="canvas" aria-label="Welcome">
-      <div class="welcome flex flex-col items-center text-center">
-        <img src="/weave.svg" alt=""/>
-        <h1>Welcome to NodeWeave</h1>
-        <p>A visual programming workspace for connecting nodes and building programs.</p>
-        <div class="actions flex flex-wrap justify-center gap-3">
-          <button class="primary" onclick={() => show('Workspace guide')}><BookOpen/>Workspace guide</button>
-          <button onclick={() => show('Keyboard shortcuts')}><Keyboard/>Keyboard shortcuts</button>
+    <div class="tabs"><div class="tab"><FileCode2/>Untitled</div></div>
+    <section class="canvas" aria-label="Graph editor" bind:this={canvas}>
+      <SvelteFlow bind:nodes bind:viewport {nodeTypes} nodesConnectable={false}
+        nodeDragThreshold={0} deleteKey={[]} multiSelectionKey={['Control', 'Meta']} minZoom={0.2} maxZoom={2}
+        forceColorMode="dark">
+        {#if grid}<Background gap={21} size={1.8} patternColor="#354347" bgColor="var(--background)"/>{/if}
+        <ViewportTools bind:this={tools} bind:grid zoom={viewport.zoom} empty={!nodes.length}/>
+      </SvelteFlow>
+      {#if !nodes.length}
+        <div class="welcome flex flex-col items-center text-center">
+          <img src="/weave.svg" alt=""/>
+          <h1>Welcome to NodeWeave</h1>
+          <p>Choose a node from the library to start editing. This canvas is temporary.</p>
+          <div class="actions flex flex-wrap justify-center gap-3">
+            <button class="primary" onclick={async () => {
+              if (!layout.Explorer) change('Explorer')
+              await tick()
+              explorer.focusSearch()
+            }}>Search nodes</button>
+            <button onclick={() => show('Keyboard shortcuts')}><Keyboard/>Keyboard shortcuts</button>
+          </div>
         </div>
-      </div>
+      {/if}
     </section>
     {#if layout.Output}
       <section class="output" aria-label="Output">
@@ -117,20 +195,13 @@
     {/if}
   </main>
   {#if layout.Properties}
-    <aside class="properties" aria-label="Properties">
-      <h2 class="heading"><SlidersHorizontal/>Properties</h2>
-      <div class="empty flex flex-col items-center text-center">
-        <SquareDashedMousePointer size={36} strokeWidth={1.25}/>
-        <h3>No selection</h3>
-        <p>Node properties will appear here.</p>
-      </div>
-    </aside>
+    <Properties {selection} {copy} {remove} {update}/>
   {/if}
 </div>
 
 <footer class="flex items-center gap-2">
   <HardDrive/> Local workspace
-  <span class="ml-auto"></span><Workflow/> 0 nodes <span class="divider"></span><Cable/> 0 connections
+  <span class="ml-auto"></span><Workflow/> {nodes.length} {nodes.length === 1 ? 'node' : 'nodes'} <span class="divider"></span><Cable/> 0 connections
   <button class="icon" aria-label="Workspace guide" onclick={() => show('Workspace guide')}><CircleHelp/></button>
 </footer>
 
@@ -140,10 +211,15 @@
     <button class="icon" aria-label="Close" onclick={() => dialog.close()}><X/></button>
   </div>
   {#if help === 'Workspace guide'}
-    <p>This preview lets you explore the layout. Creating, editing and running programs are not available yet.</p>
-    <p>Expand a category in the node library to see planned operations. Use View or the panel icons to show and hide the explorer, output and properties.</p>
+    <p>This editor preview uses a temporary canvas. Reloading clears your work. Connections and execution are unavailable.</p>
+    <p>Click a library item to add it. Drag nodes to move them or drag the background to pan. Scroll to zoom. Select a node to edit its label, notes and position in Properties.</p>
   {:else}
     {#each panels as panel}<p class="flex">Toggle {panel}<kbd>{panel[0]}</kbd></p>{/each}
+    <p class="flex">Select multiple<kbd>Ctrl / ⌘ + click</kbd></p>
+    <p class="flex">Box select<kbd>Shift + drag</kbd></p>
+    <p class="flex">Select all<kbd>Ctrl / ⌘ + A</kbd></p>
+    <p class="flex">Duplicate<kbd>Ctrl / ⌘ + D</kbd></p>
+    <p class="flex">Delete<kbd>Delete / Backspace</kbd></p>
     <p class="flex">Keyboard shortcuts<kbd>?</kbd></p>
     <p class="flex">Close menu or dialog<kbd>Esc</kbd></p>
   {/if}
