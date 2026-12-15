@@ -1,9 +1,24 @@
 <script lang="ts">
-  import { ChevronRight, FolderOpen, Blocks, Plus, Search } from '@lucide/svelte'
+  import { ChevronRight, FileCode2, Blocks, Plus, Search } from '@lucide/svelte'
   import { searchLibrary, type Kind } from '../models/node'
   import { categoryIcons } from '../features/node-library/icons'
 
-  let { hidden, add }: { hidden: boolean; add: (kind: Kind) => void } = $props()
+  import type { Workspace } from '../features/workspace/programs'
+
+  let { hidden, add, workspace, create, open }: {
+    hidden: boolean
+    add: (kind: Kind) => void
+    workspace: Workspace
+    create: () => void
+    open: (id: string) => void
+  } = $props()
+  let manager: HTMLDetailsElement
+  export function focusPrograms() {
+    manager.open = true
+    const current = manager.querySelector<HTMLButtonElement>('button[aria-current=true]')
+    const target = current ?? manager.querySelector('button')
+    target?.focus()
+  }
   let search: HTMLInputElement
   export function focusSearch() { search.focus() }
   let query = $state('')
@@ -19,13 +34,18 @@
 </script>
 
 <aside {hidden} class="explorer" aria-label="Explorer">
-  <details open class="programs">
+  <details bind:this={manager} open class="programs">
     <summary class="heading"><ChevronRight class="arrow" size={14}/> Programs</summary>
-    <div class="empty flex flex-col items-center gap-2">
-      <FolderOpen size={29} strokeWidth={1.4}/> No programs yet
+    <div class="program-list">
+      {#each workspace.programs as program (program.id)}
+        <button aria-current={program.id === workspace.active} title={program.name}
+          onclick={() => open(program.id)}><FileCode2/><span class="truncate">{program.name}</span></button>
+      {:else}
+        <p class="empty text-center">No programs yet</p>
+      {/each}
     </div>
   </details>
-  <button class="add icon" disabled title="Program creation is unavailable" aria-label="New program"><Plus/></button>
+  <button class="add icon" onclick={create} title="New program" aria-label="New program"><Plus/></button>
   <h2 class="heading"><Blocks/> Node library</h2>
   <label class="search flex items-center gap-2"><Search size={15}/><input bind:this={search} type="search" bind:value={query} placeholder="Search nodes…" aria-label="Search nodes"/></label>
   {#each results as { category, items } (category)}
@@ -45,7 +65,7 @@
       {/if}
       {#if open}
         {#each items as kind}
-          <button class="library-item" aria-label={'Add ' + kind} onclick={() => add(kind)}>
+          <button disabled={!workspace.active} class="library-item" aria-label={'Add ' + kind} onclick={() => add(kind)}>
             {kind}<Plus class="ml-auto"/>
           </button>
         {/each}

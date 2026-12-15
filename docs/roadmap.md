@@ -1,6 +1,6 @@
 # Roadmap
 
-H0 establishes the shell and development tools. H1 introduces interactive graph editing. H2 adds typed ports and connection validation. H3 adds standalone evaluation. H4 implements node operations and execution controls. H5 adds independent programs, tabs, history and workspace management. H6 adds IndexedDB, versioned JSON interchange and full-graph PNG and SVG exports. H7 verifies end-to-end workflows and supplies local math, Boolean, string, selection and 20+ node demonstrations.
+H0 establishes the shell and development tools. H1 introduces interactive graph editing. H2 adds typed ports and connection validation. H3 adds standalone evaluation. H4 implements node operations and execution controls. H5 adds independent programs, tabs, history and local workspace recovery in IndexedDB. H6 adds versioned JSON interchange and full-graph PNG and SVG exports. H7 verifies end-to-end workflows and supplies local math, Boolean, string, selection and 20+ node demonstrations.
 
 ## Beyond the MVP
 

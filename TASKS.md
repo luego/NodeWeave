@@ -71,8 +71,23 @@ Reviewed the Git diff, operations, configuration, separation of run state, input
 
 Regression coverage includes signed decimals, empty text, false, zero, multiple outputs, errors and recovery, locating a failing node, preserving results during layout changes, clearing stale results after edits, narrow screens and reset without graph changes. Rechecked the corrected diff. Passed 78 unit tests, 15 integration tests, 22 Chromium tests, strict checks and the production build. Chromium ran on macOS. Linux was not tested. The single canvas is temporary.
 
+## H5 — Multiple visual programs
+
+- [x] Create, open, rename, duplicate, delete and switch programs from the File menu, manager and tabs.
+- [x] Preserve changes when switching, closing and reopening tabs and reloading the workspace.
+- [x] Keep configured nodes and connections independent, including in duplicates.
+- [x] Restore pan and zoom per program.
+- [x] Keep undo and redo per program during the session.
+- [x] Edit a copy without modifying the original.
+- [x] Confirm clearing and deletion, undo clearing and preserve other programs.
+
+### Review record
+
+Reviewed staged and new files, editor bindings, model boundaries, storage transactions, history, tests and Chromium screenshots. Fixed capitalization-only renames and corrected Open Program focus. An 80-character tab name pushed the toolbar off a narrow screen. Constrained overflow to the tab strip and tested keyboard switching at 390px. Guarded startup read failures and closed unused database connections. Verified that a failed read cannot replace saved work and that the next edit retries a failed write. Rechecked the corrected diff.
+
+Passed 81 unit tests, 15 integration tests, 30 Chromium tests, strict checks with zero diagnostics and the production build. Browser checks ran on macOS. Linux remains unverified. Autosave covers one workspace per origin with a single editing window. History and results are session-only.
+
 ## Pending explicit approval
 
-- [ ] H5 — Multiple visual programs
 - [ ] H6 — Persistence, import and export
 - [ ] H7 — Full verification and local demonstration programs

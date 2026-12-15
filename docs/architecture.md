@@ -23,6 +23,12 @@ The editor adapter in src/features/execution/run.ts measures the synchronous run
 ## Boundaries
 
 - src/components holds shared views. src/features groups the workspace, graph editor, node library, properties, execution and persistence adapters. Svelte Flow is restricted to visual interactions, rendering and viewport management.
-- src/models will describe versioned documents with identity, name, timestamps, viewport, configured nodes and port connections. Each document has independent session history. Stores coordinate UI state. Persistence will validate JSON and store documents in IndexedDB separately from ephemeral results.
+- src/features/workspace/programs.ts defines versioned documents, tab operations and per-program graph history. Each document owns an ID, name, timestamps, viewport, configured nodes and connections. Node and edge IDs are local to their document.
 - src/engine owns port definitions, validation, planning and evaluation without Svelte imports. Keep general helpers in src/utils only when shared.
 - Vitest discovers tests/unit and tests/integration. Playwright owns tests/e2e. Empty directories reserve future boundaries without implementing later milestones.
+
+## Workspace recovery
+
+The editor mounts after the local IndexedDB read. A new workspace starts with Untitled. A saved workspace can have zero documents or zero open tabs. The adapter in src/features/workspace/local.ts writes a single workspace snapshot per transaction so that the tab IDs and documents stay consistent. Only the latest write updates the save indicator. A failed initial read leaves the saved record untouched and launches a temporary workspace.
+
+The active document ID keys the Flow instance. Switching programs clears selection, pending connections and execution results. Each session history stores up to 100 graph snapshots, excluding viewport changes, selection, measurements and intermediate drag positions. Closing a tab retains its history. Deletion releases it. Undo and redo restore graph data without moving the viewport.

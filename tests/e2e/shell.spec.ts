@@ -11,10 +11,13 @@ test('opens locally with an idle shell and no browser errors', async ({ page, ba
   })
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Welcome to NodeWeave' })).toBeVisible()
-  await expect(page.getByText('No programs yet')).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Untitled', exact: true })).toBeVisible()
   await expect(page.getByText('No selection')).toBeVisible()
   await expect(page.getByText('Idle')).toBeVisible()
-  for (const name of ['File', 'New program', 'Run Program', 'Reset Execution']) {
+  for (const name of ['File', 'New program']) {
+    await expect(page.getByRole('button', { name, exact: true })).toBeEnabled()
+  }
+  for (const name of ['Run Program', 'Reset Execution']) {
     await expect(page.getByRole('button', { name, exact: true })).toBeDisabled()
   }
   await expect(page.getByPlaceholder('Search nodes…')).toBeEnabled()
@@ -24,7 +27,7 @@ test('opens locally with an idle shell and no browser errors', async ({ page, ba
   await page.getByText('Math', { exact: false }).first().click()
   await expect(page.getByText('Multiply')).toBeVisible()
   await page.getByText('Programs', { exact: true }).click()
-  await expect(page.getByText('No programs yet')).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Untitled', exact: true })).toBeHidden()
   expect(errors).toEqual([])
 })
 
@@ -42,7 +45,7 @@ test('menus, toolbar, keyboard and help control the shell', async ({ page }) => 
   await button('Reset layout').click()
   await expect(page.getByText('No output yet')).toBeVisible()
   await button('Workspace guide').click()
-  await expect(page.getByRole('dialog')).toContainText('preview')
+  await expect(page.getByRole('dialog')).toContainText('Changes save locally')
   await page.keyboard.press('Escape')
   await button('Help').click()
   await button('Keyboard shortcuts').click()

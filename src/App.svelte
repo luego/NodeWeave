@@ -2,7 +2,7 @@
   import { TriangleAlert, PanelLeft, PanelBottom, PanelRight, Play, RotateCcw, FileCode2,
     Check, X, Keyboard, BookOpen,
     HardDrive, Workflow, Cable, CircleHelp } from '@lucide/svelte'
-  import { tick } from 'svelte'
+  import { tick, untrack } from 'svelte'
   import Explorer from './components/Explorer.svelte'
   import { initialLayout, panels, toggle, type Panel } from './features/workspace/layout'
 
@@ -21,6 +21,123 @@
   import { runProgram, type Run } from './features/execution/run'
   import { setExecution } from './features/execution/context'
 
+  import ProgramDialog, { type Action } from './features/workspace/ProgramDialog.svelte'
+  import { closeTab, createProgram, deleteProgram, editActive, EditHistory, graphOf, openProgram,
+    type Graph, type Workspace } from './features/workspace/programs'
+  import { saveWorkspace } from './features/workspace/local'
+
+  let { initial, db, restored }: { initial: Workspace; db?: IDBDatabase; restored: boolean } = $props()
+  let workspace = $state.raw(untrack(() => initial))
+  const active = $derived(workspace.programs.find(p => p.id === workspace.active))
+  const activeId = $derived(workspace.active)
+  const histories = new Map<string, EditHistory>()
+  const history = $derived(active && histories.get(active.id))
+  function ensureHistoryFor(id: string | null) {
+    if (id && !histories.has(id)) histories.set(id, new EditHistory())
+  }
+  untrack(() => ensureHistoryFor(workspace.active))
+  let command: ProgramDialog
+  let tabs: HTMLElement
+  let status = $state('Saving…')
+  let revision = 0
+
+  $effect(() => {
+    if (!db) { status = 'Local storage unavailable. Changes are temporary.'; return }
+    if (restored && workspace === initial) { status = 'Saved locally'; return }
+    const current = ++revision
+    status = 'Saving…'
+    saveWorkspace(db, workspace).then(
+      () => { if (current === revision) status = 'Saved locally' },
+      () => { if (current === revision) status = 'Save failed. Changes are temporary.' },
+    )
+  })
+
+  $effect(() => {
+    if (activeId) tabs.querySelector('.current')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  })
+
+  async function focusPrograms() {
+    closeMenu()
+    if (!layout.Explorer) change('Explorer')
+    await tick()
+    explorer.focusPrograms()
+  }
+
+  async function navigateTabs(event: KeyboardEvent, id: string) {
+    const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0
+    if (!step) return
+    event.preventDefault()
+    const ids = workspace.tabs
+    switchTo(openProgram(workspace, ids[(ids.indexOf(id) + step + ids.length) % ids.length]))
+    await tick()
+    tabs.querySelector<HTMLButtonElement>('[aria-selected=true]')?.focus()
+  }
+
+  function loadGraph(graph?: Graph) {
+    resetExecution()
+    clearIssue()
+    const copy = graph && graphOf(graph)
+    nodes = copy?.nodes.map(node => ({ ...node, type: 'card' })) ?? []
+    edges = copy?.edges ?? []
+  }
+
+  function switchTo(next: Workspace) {
+    const changed = workspace.active !== next.active
+    ensureHistoryFor(next.active)
+    workspace = next
+    if (changed) {
+      loadGraph(active)
+      viewport = active ? { ...active.viewport } : { x: 0, y: 0, zoom: 1 }
+    }
+    if (width < 760) layout.Explorer = layout.Properties = false
+  }
+
+  function confirm(action: Action, name: string) {
+    if (action === 'New Program') switchTo(createProgram(workspace, name))
+    else if (active) {
+      if (action === 'Rename Program') workspace = editActive(workspace, { name })
+      if (action === 'Duplicate Program') switchTo(createProgram(workspace, name, active))
+      if (action === 'Delete Program') {
+        histories.delete(active.id)
+        switchTo(deleteProgram(workspace, active.id))
+      }
+      if (action === 'Clear Canvas') { cancelClick(); loadGraph() }
+    }
+  }
+
+  function step(direction: 'undo' | 'redo') {
+    closeMenu()
+    if (!active) return
+    const graph = history?.step(direction, active)
+    if (graph) {
+      cancelClick()
+      workspace = editActive(workspace, graph)
+      loadGraph(graph)
+    }
+  }
+
+  // Flow also publishes selection, measurement and intermediate drag changes.
+  // Only completed document edits should invalidate redo or create undo entries.
+  $effect(() => {
+    if (nodes.some(node => node.dragging)) return
+    const graph = graphOf({ nodes, edges })
+    untrack(() => {
+      if (!active || JSON.stringify(graph) === JSON.stringify({ nodes: active.nodes, edges: active.edges })) return
+      history?.record(active)
+      workspace = editActive(workspace, graph)
+    })
+  })
+
+  $effect(() => {
+    const { x, y, zoom } = viewport
+    untrack(() => {
+      const old = active?.viewport
+      if (old && (x !== old.x || y !== old.y || zoom !== old.zoom)) {
+        workspace = editActive(workspace, { viewport: { x, y, zoom } })
+      }
+    })
+  })
+
   let run = $state.raw<Run>()
   setExecution(() => run?.result)
 
@@ -36,7 +153,7 @@
   function locate(id: string) {
     nodes = nodes.map(n => ({ ...n, selected: n.id === id }))
     edges = edges.map(edge => ({ ...edge, selected: false }))
-    tools.locate(id)
+    tools?.locate(id)
   }
 
   const nodeTypes = { card: NodeCard }
@@ -65,15 +182,18 @@
 
   function cancelClick() {
     clearIssue()
-    tools.cancelClick()
+    tools?.cancelClick()
   }
 
   let selection = $derived(nodes.filter(n => n.selected))
   let explorer: Explorer
   let canvas: HTMLElement
   let viewport = $state({ x: 0, y: 0, zoom: 1 })
-  let tools: ViewportTools
+  let tools = $state<ViewportTools>()
   let grid = $state(true)
+
+  loadGraph(untrack(() => active))
+  viewport = untrack(() => ({ ...viewport, ...active?.viewport }))
 
   async function insert(items: GraphNode[]) {
     resetExecution()
@@ -89,7 +209,7 @@
       (position.x + size.width) * zoom + x > canvas.clientWidth ||
       (position.y + size.height) * zoom + y > canvas.clientHeight)) {
       await tick()
-      tools.fit()
+      tools?.fit()
     }
   }
 
@@ -145,11 +265,17 @@
   }
 
   function keydown(event: KeyboardEvent) {
+    if (document.querySelector('dialog[open]')) return
     if (event.key === 'Escape') { closeMenu(); cancelClick() }
-    if (dialog.open || event.repeat || event.altKey || event.isComposing ||
+    if (event.repeat || event.altKey || event.isComposing ||
         (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]'))) return
     if (event.ctrlKey || event.metaKey) {
       const key = event.key.toLowerCase()
+      if (key === 'z' || key === 'y') {
+        event.preventDefault()
+        step(key === 'y' || event.shiftKey ? 'redo' : 'undo')
+        return
+      }
       if (key === 'a' || key === 'd') {
         event.preventDefault()
         if (key === 'a') selectAll()
@@ -179,26 +305,34 @@
 <header class="flex items-center">
   <div class="brand flex items-center gap-2"><img src="/mark.svg" alt="" width="25"/>NodeWeave</div>
   <nav bind:this={nav} class="flex" aria-label="Application">
-    <button disabled>File</button>
-    {#each ['Edit', 'View', 'Help'] as name}
+    {#each ['File', 'Edit', 'View', 'Help'] as name}
       <div class="relative">
         <button aria-expanded={menu === name} onclick={() => menu = menu === name ? '' : name}>{name}</button>
         {#if menu === name}
           <div class="dropdown">
-            {#if name === 'Edit'}
+            {#if name === 'File'}
+              <button onclick={() => { closeMenu(); command.show('New Program') }}>New Program</button>
+              <button disabled={!workspace.programs.length} onclick={focusPrograms}>Open Program</button>
+              {#each (['Rename Program', 'Duplicate Program', 'Delete Program'] as const) as action}
+                <button disabled={!active} onclick={() => { closeMenu(); command.show(action, active?.name) }}>{action}</button>
+              {/each}
+            {:else if name === 'Edit'}
+              <button disabled={!active || !history?.available('undo')} onclick={() => step('undo')}>Undo</button>
+              <button disabled={!active || !history?.available('redo')} onclick={() => step('redo')}>Redo</button>
               <button disabled={!selection.length} onclick={() => { copy(); closeMenu() }}>Duplicate Selection</button>
               <button disabled={!selection.length && !selectedEdges.length} onclick={() => { remove(); closeMenu() }}>Delete Selection</button>
               <button disabled={!nodes.length} onclick={() => { selectAll(); closeMenu() }}>Select All</button>
+              <button disabled={!nodes.length} onclick={() => { closeMenu(); command.show('Clear Canvas', active?.name) }}>Clear Canvas</button>
             {:else if name === 'View'}
               {#each panels as panel}
                 <button aria-pressed={layout[panel]} onclick={() => change(panel)}>
                   <Check class={layout[panel] ? '' : 'invisible'}/>{panel}<kbd>{panel[0]}</kbd>
                 </button>
               {/each}
-              <button disabled={viewport.zoom >= 2} onclick={() => { tools.zoomIn(); closeMenu() }}>Zoom In</button>
-              <button disabled={viewport.zoom <= 0.2} onclick={() => { tools.zoomOut(); closeMenu() }}>Zoom Out</button>
-              <button disabled={!nodes.length} onclick={() => { tools.fit(); closeMenu() }}>Fit View</button>
-              <button onclick={() => { tools.reset(); closeMenu() }}>Reset View</button>
+              <button disabled={!active || viewport.zoom >= 2} onclick={() => { tools?.zoomIn(); closeMenu() }}>Zoom In</button>
+              <button disabled={!active || viewport.zoom <= 0.2} onclick={() => { tools?.zoomOut(); closeMenu() }}>Zoom Out</button>
+              <button disabled={!nodes.length} onclick={() => { tools?.fit(); closeMenu() }}>Fit View</button>
+              <button disabled={!active} onclick={() => { tools?.reset(); closeMenu() }}>Reset View</button>
               <button aria-pressed={grid} onclick={() => { grid = !grid; closeMenu() }}>Toggle Grid</button>
               <button onclick={() => { layout = initialLayout(width); closeMenu() }}>Reset layout</button>
             {:else}
@@ -222,21 +356,36 @@
   </div>
 </header>
 
-<div class="workspace flex min-h-0">
-  <Explorer bind:this={explorer} {add} hidden={!layout.Explorer}/>
+<div class="workspace flex min-h-0 min-w-0">
+  <ProgramDialog bind:this={command} programs={workspace.programs} {confirm}/>
+  <Explorer bind:this={explorer} {workspace} create={() => command.show('New Program')}
+    open={id => switchTo(openProgram(workspace, id))} {add} hidden={!layout.Explorer}/>
   <main class="flex min-w-0 flex-1 flex-col">
-    <div class="tabs"><div class="tab"><FileCode2/>Untitled</div></div>
+    <div class="tabs" bind:this={tabs} role="tablist" aria-label="Programs">
+      {#each workspace.tabs as id (id)}
+        {@const name = workspace.programs.find(p => p.id === id)!.name}
+        <div class="tab" class:current={id === workspace.active}>
+          <button role="tab" onkeydown={event => navigateTabs(event, id)} aria-selected={id === workspace.active} title={name}
+            onclick={() => switchTo(openProgram(workspace, id))}><FileCode2/><span class="truncate">{name}</span></button>
+          <button class="icon" aria-label={'Close ' + name} onclick={() => switchTo(closeTab(workspace, id))}><X/></button>
+        </div>
+      {/each}
+    </div>
     <section class="canvas" aria-label="Graph editor" bind:this={canvas}>
-      <!-- Let NodeWeave explain direction errors as well as type and cycle errors. -->
-      <SvelteFlow elevateEdgesOnSelect={false} connectionMode={ConnectionMode.Loose} bind:nodes bind:edges bind:viewport {nodeTypes}
-        isValidConnection={valid} onbeforeconnect={connect} onconnectstart={cancelClick}
-        onconnectend={(_, state) => { if (!state.toHandle) clearIssue() }}
-        onpaneclick={clearIssue} onclickconnectstart={clearIssue} clickConnect={true}
-        nodeDragThreshold={0} deleteKey={[]} multiSelectionKey={['Control', 'Meta']} minZoom={0.2} maxZoom={2}
-        forceColorMode="dark">
-        {#if grid}<Background gap={21} size={1.8} patternColor="#354347" bgColor="var(--background)"/>{/if}
-        <ViewportTools bind:this={tools} bind:grid zoom={viewport.zoom} empty={!nodes.length}/>
-      </SvelteFlow>
+      {#if active}
+        {#key active.id}
+          <!-- Let NodeWeave explain direction errors as well as type and cycle errors. -->
+          <SvelteFlow elevateEdgesOnSelect={false} connectionMode={ConnectionMode.Loose} bind:nodes bind:edges bind:viewport {nodeTypes}
+            isValidConnection={valid} onbeforeconnect={connect} onconnectstart={cancelClick}
+            onconnectend={(_, state) => { if (!state.toHandle) clearIssue() }}
+            onpaneclick={clearIssue} onclickconnectstart={clearIssue} clickConnect={true}
+            nodeDragThreshold={0} deleteKey={[]} multiSelectionKey={['Control', 'Meta']} minZoom={0.2} maxZoom={2}
+            forceColorMode="dark">
+            {#if grid}<Background gap={21} size={1.8} patternColor="#354347" bgColor="var(--background)"/>{/if}
+            <ViewportTools bind:this={tools} bind:grid zoom={viewport.zoom} empty={!nodes.length}/>
+          </SvelteFlow>
+        {/key}
+      {/if}
       {#if issue}
         <div class="connection-issue" role="alert">
           <TriangleAlert size={16}/>{issue}
@@ -247,15 +396,25 @@
         <div class="welcome flex flex-col items-center text-center">
           <img src="/weave.svg" alt=""/>
           <h1>Welcome to NodeWeave</h1>
-          <p>Choose a node from the library to start editing. This canvas is temporary.</p>
-          <div class="actions flex flex-wrap justify-center gap-3">
-            <button class="primary" onclick={async () => {
-              if (!layout.Explorer) change('Explorer')
-              await tick()
-              explorer.focusSearch()
-            }}>Search nodes</button>
-            <button onclick={() => show('Keyboard shortcuts')}><Keyboard/>Keyboard shortcuts</button>
-          </div>
+          {#if active}
+            <p>Choose a node from the library to start editing.</p>
+            <div class="actions flex flex-wrap justify-center gap-3">
+              <button class="primary" onclick={async () => {
+                if (!layout.Explorer) change('Explorer')
+                await tick()
+                explorer.focusSearch()
+              }}>Search nodes</button>
+              <button onclick={() => show('Keyboard shortcuts')}><Keyboard/>Keyboard shortcuts</button>
+            </div>
+          {:else}
+            <p>{workspace.programs.length ? 'Reopen a program in Explorer or start a new one.' : 'Create your first visual program.'}</p>
+            <div class="actions flex gap-3">
+              <button class="primary" onclick={() => command.show('New Program')}>Create program</button>
+              {#if workspace.programs.length}
+                <button onclick={focusPrograms}>Open program</button>
+              {/if}
+            </div>
+          {/if}
         </div>
       {/if}
     </section>
@@ -269,7 +428,7 @@
 </div>
 
 <footer class="flex items-center gap-2">
-  <HardDrive/> Local workspace
+  <HardDrive/><span class:warning={status.includes('temporary')} aria-live="polite">{status}</span>
   <span class="ml-auto"></span><Workflow/> {nodes.length} {nodes.length === 1 ? 'node' : 'nodes'} <span class="divider"></span><Cable/> {edges.length} {edges.length === 1 ? 'connection' : 'connections'}
   <button class="icon" aria-label="Workspace guide" onclick={() => show('Workspace guide')}><CircleHelp/></button>
 </footer>
@@ -280,11 +439,12 @@
     <button class="icon" aria-label="Close" onclick={() => dialog.close()}><X/></button>
   </div>
   {#if help === 'Workspace guide'}
-    <p>This editor preview uses a temporary canvas. Reloading clears your work. Set input values in Properties, connect the result to Display Result, then press Run. Reset clears results and errors without changing your graph.</p>
+    <p>Use File to manage programs. Closing a tab keeps the program in Explorer. Changes save locally in this browser. Set input values in Properties, connect the result to Display Result, then press Run. Reset clears results and errors without changing your graph.</p>
     <p>Drag from a filled output on the right to a matching input on the left, or click both ports. Any accepts a Number, String or Boolean. Click a wire and press Delete to disconnect it.</p>
     <p>Click a library item to add it. Drag nodes to move them or drag the background to pan. Scroll to zoom. Select a node to edit its label, notes and position in Properties.</p>
   {:else}
     {#each panels as panel}<p class="flex">Toggle {panel}<kbd>{panel[0]}</kbd></p>{/each}
+    <p class="flex">Undo / Redo<kbd>Ctrl / ⌘ + Z / Shift + Z</kbd></p>
     <p class="flex">Select multiple<kbd>Ctrl / ⌘ + click</kbd></p>
     <p class="flex">Box select<kbd>Shift + drag</kbd></p>
     <p class="flex">Select all<kbd>Ctrl / ⌘ + A</kbd></p>

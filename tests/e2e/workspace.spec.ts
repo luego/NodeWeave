@@ -1,0 +1,226 @@
+import { test, expect, type Page } from '@playwright/test'
+import { selectWire } from './wire'
+
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
+const tab = (page: Page, name: string) => page.getByRole('tab', { name, exact: true })
+const cards = (page: Page) => page.locator('.svelte-flow__node')
+const wires = (page: Page) => page.locator('.svelte-flow__edge-path')
+const viewport = (page: Page) => page.locator('.svelte-flow__viewport')
+const output = (page: Page) => page.getByRole('region', { name: 'Output' })
+
+async function menu(page: Page, action: string) {
+  await button(page, action.endsWith('Program') ? 'File' : 'Edit').click()
+  await page.getByRole('navigation').getByRole('button', { name: action, exact: true }).click()
+}
+
+async function command(page: Page, action: string, name?: string) {
+  await menu(page, action)
+  if (name) await page.getByLabel('Program name').fill(name)
+  await page.getByRole('dialog').getByRole('button', { name: action }).click()
+}
+
+async function calculation(page: Page) {
+  await button(page, 'Add Number').click()
+  await page.getByLabel('Value', { exact: true }).fill('42')
+  await page.getByRole('searchbox').fill('Display')
+  await button(page, 'Add Display Result').click()
+  await cards(page).first().locator('[data-handleid=out]').click()
+  await cards(page).last().locator('[data-handleid=value]').click()
+  await expect(wires(page)).toHaveCount(1)
+  await page.getByRole('searchbox').fill('')
+}
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', error => { throw error })
+  page.on('console', message => {
+    if (message.type() === 'error') throw new Error(message.text())
+  })
+  await page.goto('/')
+})
+
+test('switches and restores configured programs, open tabs, pan and zoom after reload', async ({ page }, info) => {
+  await command(page, 'Rename Program', 'Answer')
+  await calculation(page)
+  await button(page, 'Zoom out').click()
+  await expect(button(page, 'Reset view')).not.toHaveText('100%')
+  const pane = (await page.locator('.svelte-flow__pane').boundingBox())!
+  await page.mouse.move(pane.x + 20, pane.y + 20)
+  await page.mouse.down()
+  await page.mouse.move(pane.x + 85, pane.y + 45, { steps: 5 })
+  await page.mouse.up()
+  const view = await viewport(page).evaluate(el => el.style.transform)
+  await button(page, 'Run Program').click()
+  await expect(output(page).locator('code')).toHaveText('42')
+  await command(page, 'New Program', 'Greeting')
+  await expect(cards(page)).toHaveCount(0)
+  await expect(output(page)).toContainText('Idle')
+  await expect(button(page, 'Reset view')).toHaveText('100%')
+  await button(page, 'Add String').click()
+  await page.getByLabel('Value', { exact: true }).fill('hello')
+  await tab(page, 'Answer').click()
+  await expect.poll(() => viewport(page).evaluate(el => el.style.transform)).toBe(view)
+  await expect(wires(page)).toHaveCount(1)
+  await page.screenshot({ path: info.outputPath('workspace.png') })
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.reload()
+  await expect(tab(page, 'Answer')).toHaveAttribute('aria-selected', 'true')
+  await expect.poll(() => viewport(page).evaluate(el => el.style.transform)).toBe(view)
+  await button(page, 'Run Program').click()
+  await expect(output(page).locator('code')).toHaveText('42')
+  await tab(page, 'Greeting').click()
+  await expect(wires(page)).toHaveCount(0)
+  await button(page, 'Run Program').click()
+  await expect(output(page).locator('code')).toHaveText('"hello"')
+  await button(page, 'Edit').click()
+  await expect(button(page, 'Undo')).toBeDisabled()
+})
+
+test('copies independently, confirms destructive actions and undoes clear across tab closure', async ({ page }) => {
+  await calculation(page)
+  await command(page, 'Duplicate Program', 'Copy')
+  await expect(wires(page)).toHaveCount(1)
+  await cards(page).first().click()
+  await page.getByLabel('Value', { exact: true }).fill('17')
+  await menu(page, 'Clear Canvas')
+  await button(page, 'Cancel').click()
+  await expect(cards(page)).toHaveCount(2)
+  await command(page, 'Clear Canvas')
+  await expect(cards(page)).toHaveCount(0)
+  await expect(wires(page)).toHaveCount(0)
+  await button(page, 'Close Copy').click()
+  await button(page, 'Run Program').click()
+  await expect(output(page).locator('code')).toHaveText('42')
+  await page.keyboard.press('Control+z')
+  await expect(wires(page)).toHaveCount(0)
+  await button(page, 'Copy').click()
+  await menu(page, 'Undo')
+  await button(page, 'Run Program').click()
+  await expect(output(page).locator('code')).toHaveText('17')
+  await menu(page, 'Redo')
+  await expect(cards(page)).toHaveCount(0)
+  await menu(page, 'Delete Program')
+  await page.keyboard.press('Escape')
+  await expect(tab(page, 'Copy')).toBeVisible()
+  await command(page, 'Delete Program')
+  await expect(button(page, 'Copy')).toHaveCount(0)
+  await page.keyboard.press('Control+Shift+z')
+  await expect(wires(page)).toHaveCount(1)
+  await button(page, 'Run Program').click()
+  await expect(output(page).locator('code')).toHaveText('42')
+})
+
+test('closed and empty workspaces survive reload, and names must be distinct', async ({ page }) => {
+  await button(page, 'New program').click()
+  const input = page.getByLabel('Program name')
+  await expect(input).toHaveValue('Untitled 2')
+  for (const invalid of ['   ', ' untitled ']) {
+    await input.fill(invalid)
+    await expect(button(page, 'New Program')).toBeDisabled()
+  }
+  await page.keyboard.press('Escape')
+  await button(page, 'Close Untitled').click()
+  await expect(button(page, 'Add Number')).toBeDisabled()
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.reload()
+  await expect(button(page, 'Open program')).toBeVisible()
+  await expect(page.getByRole('tab')).toHaveCount(0)
+  await page.getByText('Programs', { exact: true }).click()
+  await menu(page, 'Open Program')
+  await expect(button(page, 'Untitled')).toBeFocused()
+  await page.keyboard.press('Enter')
+  await command(page, 'Delete Program')
+  await expect(page.getByText('No programs yet')).toBeVisible()
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.reload()
+  await expect(page.getByText('No programs yet')).toBeVisible()
+  await button(page, 'Create program').click()
+  await input.fill('Recovered')
+  await input.press('Enter')
+  await expect(tab(page, 'Recovered')).toBeVisible()
+})
+
+test('a drag is one edit and new edits discard redo', async ({ page }) => {
+  await calculation(page)
+  const first = cards(page).first()
+  const before = (await first.boundingBox())!
+  await page.mouse.move(before.x + 30, before.y + 25)
+  await page.mouse.down()
+  await page.mouse.move(before.x + 90, before.y + 70, { steps: 10 })
+  await page.mouse.up()
+  await expect.poll(async () => (await first.boundingBox())?.x).toBeCloseTo(before.x + 60)
+  await menu(page, 'Undo')
+  await expect.poll(async () => (await first.boundingBox())?.x).toBeCloseTo(before.x)
+  await selectWire(page)
+  await page.keyboard.press('Delete')
+  await expect(wires(page)).toHaveCount(0)
+  await button(page, 'Edit').click()
+  await expect(button(page, 'Redo')).toBeDisabled()
+  await button(page, 'Undo').click()
+  await expect(wires(page)).toHaveCount(1)
+})
+
+test('blocked storage warns users while editing remains available', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'indexedDB', { get() { throw new Error('Storage blocked') } })
+  })
+  await page.reload()
+  await expect(page.getByText(/Local storage unavailable/)).toBeVisible()
+  await button(page, 'Add Number').click()
+  await expect(cards(page)).toHaveCount(1)
+  await command(page, 'New Program', 'Temporary')
+  await expect(tab(page, 'Temporary')).toBeVisible()
+  await expect(page.getByText(/Local storage unavailable/)).toBeVisible()
+})
+
+test('long tabs scroll into view, allow case changes and support keyboard switching', async ({ page }, info) => {
+  await page.setViewportSize({ width: 390, height: 820 })
+  await command(page, 'Rename Program', 'UNTITLED')
+  const long = 'A'.repeat(80)
+  await command(page, 'New Program', long)
+  await command(page, 'New Program', 'Another long program name')
+  await expect(tab(page, 'Another long program name')).toBeInViewport({ ratio: 1 })
+  await tab(page, 'Another long program name').press('ArrowRight')
+  await expect(tab(page, 'UNTITLED')).toBeFocused()
+  await expect(tab(page, 'UNTITLED')).toBeInViewport({ ratio: 1 })
+  await tab(page, 'UNTITLED').press('ArrowRight')
+  await expect(tab(page, long)).toHaveAttribute('aria-selected', 'true')
+  await menu(page, 'Delete Program')
+  await expect(page.getByRole('dialog')).toContainText(long)
+  await page.screenshot({ path: info.outputPath('confirm.png') })
+  await button(page, 'Cancel').click()
+  expect(await page.locator('#app').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+})
+
+test('failed writes are visible and a later successful edit retries saving', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 820 })
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function () {
+      IDBObjectStore.prototype.put = put
+      throw new DOMException('Full', 'QuotaExceededError')
+    }
+  })
+  await command(page, 'New Program', 'Retry')
+  await expect(page.getByText(/Save failed/)).toBeVisible()
+  await command(page, 'Rename Program', 'Retried')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.reload()
+  await expect(tab(page, 'Retried')).toHaveAttribute('aria-selected', 'true')
+})
+
+test('a failed initial read leaves the last saved workspace intact', async ({ page }) => {
+  await command(page, 'Rename Program', 'Keep this')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await page.addInitScript(() => {
+    if (sessionStorage.getItem('read-failed')) return
+    sessionStorage.setItem('read-failed', 'yes')
+    IDBObjectStore.prototype.get = () => { throw new DOMException('Cannot read', 'InvalidStateError') }
+  })
+  await page.reload()
+  await expect(page.getByText(/Local storage unavailable/)).toBeVisible()
+  await button(page, 'Add Number').click()
+  await page.reload()
+  await expect(tab(page, 'Keep this')).toBeVisible()
+  await expect(cards(page)).toHaveCount(0)
+})

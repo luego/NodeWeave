@@ -135,3 +135,18 @@ dialog p { margin-top: 14px }
   width: max-content; max-width: 95%; font-size: 12px;
 }
 .connection-issue > svg { color: var(--error) }
+
+.program-list { max-height: 26vh; overflow: auto; padding: 5px }
+.program-list button { width: 100%; justify-content: start; color: var(--muted) }
+.program-list button[aria-current=true] { background: #26433f; color: #85e2ca }
+.tabs { display: flex; overflow-x: auto; scrollbar-width: thin }
+.tabs .tab { flex: none; height: 100%; padding: 0 4px; gap: 0; color: var(--muted); border-top-color: transparent; background: transparent }
+.tabs .current { color: var(--text); background: var(--background); border-top-color: var(--highlight) }
+.tabs [role=tab] { max-width: 180px }
+.tabs .icon { width: 23px; height: 23px }
+.tabs .icon svg { color: var(--muted); width: 14px }
+.warning { color: var(--error) }
+@media (max-width: 600px) {
+  footer:has(.warning) > .warning ~ :not(button) { display: none }
+  footer:has(.warning) button { margin-left: auto }
+}

@@ -1,6 +1,14 @@
 # NodeWeave
 
-NodeWeave is an offline-first visual programming environment under development. H4 supports building and running programs with 17 built-in nodes on one temporary canvas. **Reloading clears your work.** There is no program manager or local saving yet.
+NodeWeave is an offline-first visual programming environment under development. Build and run multiple independent programs with 17 built-in nodes.
+
+## Manage programs
+
+- Start in **Untitled**. Use **File** to create, open, rename, duplicate or delete programs. Choose a distinct name of up to 80 characters. A duplicate starts with a copy of the graph and viewport and its own empty history.
+- Switch by clicking a tab or pressing the left and right arrow keys on a focused tab. Close a tab with its × and reopen it from **Programs** in Explorer. Closing keeps the program and its history.
+- **Edit → Clear Canvas** asks before removing the active graph. Undo with Ctrl/⌘+Z and redo with Ctrl/⌘+Shift+Z. Each program keeps up to 100 graph edits during the session. **Delete Program** asks for confirmation and permanently removes that program.
+- Wait for **Saved locally** before reloading. This browser restores programs, open tabs, the active tab and each view on the same origin. Reloading clears history and execution results. Clearing site data removes local programs.
+- Use one browser window for editing. Concurrent windows can overwrite each other's changes. If local storage is unavailable, editing remains temporary. A failed write is retried with the next change.
 
 ## Run a calculation
 
