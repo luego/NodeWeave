@@ -17,7 +17,7 @@ async function start() {
   target.replaceChildren()
   mount(App, {
     target,
-    props: { restoreError, initial: local?.saved ?? initialWorkspace(), db: local?.db, restored: !!local?.saved },
+    props: { restoreError, initial: local?.saved ?? initialWorkspace(), save: local?.save, restored: !!local?.saved },
   })
 }
 

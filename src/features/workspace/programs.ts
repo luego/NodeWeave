@@ -3,6 +3,8 @@ import type { GraphEdge } from '../../models/connection'
 import { toModel } from '../graph-editor/edit'
 
 export const schemaVersion = 1
+export const minZoom = 0.05
+export const maxZoom = 2
 export type Graph = { nodes: GraphNode[]; edges: GraphEdge[] }
 export type Program = Graph & {
   id: string
@@ -23,7 +25,7 @@ export function graphOf({ nodes, edges }: Graph): Graph {
 }
 
 export function openProgram(state: Workspace, id: string): Workspace {
-  if (!state.programs.some(p => p.id === id)) return state
+  if (state.active === id || !state.programs.some(p => p.id === id)) return state
   return { ...state, active: id, tabs: state.tabs.includes(id) ? state.tabs : [...state.tabs, id] }
 }
 
@@ -37,12 +39,15 @@ export function deleteProgram(state: Workspace, id: string): Workspace {
   return { ...closeTab(state, id), programs: state.programs.filter(p => p.id !== id) }
 }
 
+export function withSuffix(original: string, suffix: string) {
+  return original.slice(0, 80 - suffix.length).replace(/[\ud800-\udbff]$/, '').trimEnd() + suffix
+}
+
 export function availableName(state: Workspace, original: string) {
   const names = new Set(state.programs.map(p => p.name.toLowerCase()))
   let name = original
   for (let i = 2; names.has(name.toLowerCase()); i++) {
-    const suffix = ' (' + i + ')'
-    name = original.slice(0, 80 - suffix.length).replace(/[\ud800-\udbff]$/, '').trimEnd() + suffix
+    name = withSuffix(original, ' (' + i + ')')
   }
   return name
 }

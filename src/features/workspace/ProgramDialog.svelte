@@ -4,7 +4,7 @@
 
 <script lang="ts">
   import { tick } from 'svelte'
-  import type { Program } from './programs'
+  import { withSuffix, type Program } from './programs'
 
   let { programs, confirm }: {
     programs: Program[]
@@ -24,10 +24,10 @@
     original = action === 'Rename Program' ? current : ''
     name = current
     if (action === 'New Program' || action === 'Duplicate Program') {
-      const base = current ? current.slice(0, 68) + ' copy' : 'Untitled'
-      name = base
+      const suggest = (suffix: string) => current ? withSuffix(current, ' copy' + suffix) : 'Untitled' + suffix
+      name = suggest('')
       let i = 2
-      while (taken) name = base + ' ' + i++
+      while (taken) name = suggest(' ' + i++)
     }
     await tick()
     dialog.showModal()

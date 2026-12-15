@@ -31,7 +31,7 @@ The editor adapter in src/features/execution/run.ts measures the synchronous run
 
 ## Workspace recovery
 
-The editor mounts after the local IndexedDB read. A new workspace starts with Untitled. A saved workspace can have zero documents or zero open tabs. The adapter in src/features/workspace/local.ts writes a single workspace snapshot per transaction so that the tab IDs and documents stay consistent. Only the latest write updates the save indicator. A failed initial read leaves the saved record untouched and launches a temporary workspace.
+The editor mounts after the local IndexedDB read. A new workspace starts with Untitled. A saved workspace can have zero documents or zero open tabs. The adapter in src/features/workspace/local.ts writes a single workspace snapshot per transaction so that the tab IDs and documents stay consistent. The adapter reads a separate revision key alongside the workspace. Each write compares that key with the last revision this window loaded or committed, then replaces both records in one read-write transaction. Existing workspaces acquire a revision on their next save. A mismatch stops autosave and leaves local changes available for JSON export. Ordinary failures keep the previous revision for retry. A failed initial read leaves the saved record untouched and launches a temporary workspace.
 
 The active document ID keys the Flow instance. Switching programs clears selection, pending connections and execution results. Each session history stores up to 100 graph snapshots, excluding viewport changes, selection, measurements and intermediate drag positions. Closing a tab retains its history. Deletion releases it. Undo and redo restore graph data without moving the viewport.
 

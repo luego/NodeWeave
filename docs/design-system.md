@@ -22,7 +22,7 @@ Below 1040px show at most one sidebar. Below 760px use overlay drawers. Preserve
 
 ## Interactive canvas
 
-The dotted grid follows the viewport. Use the lower-left toolbar for zoom, reset, fit and grid visibility. Node cards measure 188 by 152 graph units. Each header pairs a category icon with a node kind over a restrained category tint. Labels and notes truncate on the card and remain editable in Properties. A teal outline and the Properties panel identify the selection. Group selection exposes duplicate and delete actions.
+The dotted grid follows the viewport. The canvas, zoom controls and file reader share a 5% to 200% zoom range. Use the lower-left toolbar for zoom, reset, fit and grid visibility. Node cards measure 188 by 152 graph units. Each header pairs a category icon with a node kind over a restrained category tint. Labels and notes truncate on the card and remain editable in Properties. A teal outline and the Properties panel identify the selection. Group selection exposes duplicate and delete actions.
 
 
 Hollow inputs sit on the left and filled outputs on the right. Blue indicates Number, sage indicates String and amber indicates Boolean. Neutral Any labels resolve to a concrete type as connections constrain them. Each handle exposes its direction, name and type. Selected wires use a thicker dashed stroke and a selection count in Properties. An alert explains rejected attempts.

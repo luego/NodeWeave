@@ -2,6 +2,8 @@
   import { useSvelteFlow, useSvelteFlowStore } from '@xyflow/svelte'
   import { Plus, Minus, Scan, Grid3x3 } from '@lucide/svelte'
 
+  import { maxZoom, minZoom } from '../workspace/programs'
+
   let { zoom, empty, grid = $bindable() }: { zoom: number; empty: boolean; grid: boolean } = $props()
   const flow = useSvelteFlow()
   const store = useSvelteFlowStore()
@@ -15,9 +17,9 @@
 </script>
 
 <div class="tools nodrag nopan nowheel flex items-center">
-  <button aria-label="Zoom out" title="Zoom out" disabled={zoom <= 0.2} onclick={zoomOut}><Minus/></button>
+  <button aria-label="Zoom out" title="Zoom out" disabled={zoom <= minZoom} onclick={zoomOut}><Minus/></button>
   <button aria-label="Reset view" title="Reset view" onclick={reset}>{Math.round(zoom * 100)}%</button>
-  <button aria-label="Zoom in" title="Zoom in" disabled={zoom >= 2} onclick={zoomIn}><Plus/></button>
+  <button aria-label="Zoom in" title="Zoom in" disabled={zoom >= maxZoom} onclick={zoomIn}><Plus/></button>
   <span class="divider"></span>
   <button aria-label="Fit view" title="Fit view" disabled={empty} onclick={fit}><Scan/></button>
   <button aria-label="Toggle grid" title="Toggle grid" aria-pressed={grid} onclick={() => grid = !grid}><Grid3x3/></button>

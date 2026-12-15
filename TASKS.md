@@ -118,3 +118,14 @@ Inspected the staged diff, existing test coverage, graph and workspace code, bro
 The original budget layout fit at only 21% on a 1280 × 720 screen. Staggering the price and quantity columns raised the fitted zoom to 33% and kept all 20 nodes above the controls. Removed the builder's reliance on the last inserted node. Reviewed the corrected diff and verified the rendered layout. The welcome screen offers Open Demo. Keyboard shortcuts remain available through Help and the question mark key.
 
 Verified outputs of 20, true, "Hello, Ada!" with length 11, "Jacket" and 76. Passed 110 unit tests, 21 integration tests and 38 Chromium tests. The same browser suite passed against both development and production servers. Strict checks reported zero diagnostics and the production build succeeded. Chromium ran on macOS. Linux was not exercised. The local server is required on reload, and simultaneous editing windows can overwrite one another.
+
+## Final MVP review
+
+Rechecked the original requirements and all 47 milestone acceptance criteria. The [acceptance matrix](docs/mvp-review.md) records evidence and platform limitations. The review supersedes previous notes about concurrent writes.
+
+- Reproduced a stale window reporting a successful save after a newer window deleted a program. Added an atomic IndexedDB revision check. Verified that stale edits remain exportable, deleted programs stay deleted and newer inputs survive reload.
+- Reproduced clipping in the 20-node graph at 320 × 568. Shared the 5% to 200% zoom limits across Fit View, controls and document validation. The graph fits at 16% and stays visible after reload.
+- A pending JSON read could change the active program during a confirmation. Made reads modal and cancelable. Tested a delayed result arriving during deletion.
+- Duplicating a long name could split an emoji. Reused the Unicode-safe suffix logic from import and tested the suggested name.
+
+Reviewed the implementation diff and surrounding code, corrected the import cancellation path to release controls immediately, inspected the revised diff and ran the full suites again. No dependency changes. Offline npm installation and clean installation, 110 unit tests, 21 integration tests, 42 Chromium tests on each server, strict checks and the production build passed. Linux Chromium remains unverified on the macOS host.

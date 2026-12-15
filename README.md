@@ -28,11 +28,12 @@ The MVP supports synchronous, acyclic programs with numbers, strings and Boolean
 - Switch by clicking a tab or pressing the left and right arrow keys on a focused tab. Close a tab with its × and reopen it from **Programs** in Explorer. Closing keeps the program and its history.
 - **Edit → Clear Canvas** asks before removing the active graph. Undo with Ctrl/⌘+Z and redo with Ctrl/⌘+Shift+Z. Each program keeps up to 100 graph edits during the session. **Delete Program** asks for confirmation and permanently removes that program.
 - Wait for **Saved locally** before reloading. This browser restores programs, open tabs, the active tab and each view on the same origin. Reloading clears history and execution results. Clearing site data removes local programs.
-- Use one browser window for editing. Concurrent windows can overwrite each other's changes. If local storage is unavailable, editing remains temporary. A failed write is retried with the next change.
+- Use one browser window for editing. If another window saves first, autosave stops in the older window. Export each program you changed there as JSON before reloading. Import those files to recover your edits as independent copies. Concurrent changes are never merged automatically.
+- If local storage is unavailable, editing remains temporary. A failed write is retried with the next change.
 
 ## Import and export
 
-Use **File → Export JSON** to download the active program, including unfinished work. **Import JSON** opens a new independent tab with its own ID. If the name is taken, NodeWeave adds a number such as `(2)`. An invalid file leaves the workspace unchanged. You can also import from the welcome screen when all tabs are closed.
+Use **File → Export JSON** to download the active program, including unfinished work. **Import JSON** opens a new independent tab with its own ID. If the name is taken, NodeWeave adds a number such as `(2)`. Cancel a pending read with Escape or Cancel. An invalid file leaves the workspace unchanged. You can also import from the welcome screen when all tabs are closed.
 
 **Export SVG** and **Export PNG** include all nodes and wires, even outside the visible canvas. Both omit editor controls, selection and execution results. Choose SVG for scalable output. PNG normally renders at twice the graph resolution and scales down for very large layouts. Image export requires at least one node.
 
@@ -83,4 +84,4 @@ Use npm and Node.js 22.12+ (tested with 22.23.2). Install dependencies once with
 
 For browser testing, install the matching Chromium binary once with `npm exec -- playwright install chromium`. On Linux, use `npm exec -- playwright install --with-deps chromium` if system dependencies are missing. Stop any server on port 4173 before running the suite.
 
-See [architecture](docs/architecture.md), [engine design](docs/execution-engine.md), [design system](docs/design-system.md), [roadmap](docs/roadmap.md) and [task status](TASKS.md). Contributions follow [AGENTS.md](AGENTS.md). MIT licensed.
+See the [MVP acceptance review](docs/mvp-review.md), [architecture](docs/architecture.md), [engine design](docs/execution-engine.md), [design system](docs/design-system.md), [roadmap](docs/roadmap.md) and [task status](TASKS.md). Contributions follow [AGENTS.md](AGENTS.md). MIT licensed.

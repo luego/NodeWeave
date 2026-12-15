@@ -26,11 +26,11 @@
   import DemoDialog from './features/workspace/DemoDialog.svelte'
   import { openDemo, type Demo } from './features/workspace/demos'
   import ProgramDialog, { type Action } from './features/workspace/ProgramDialog.svelte'
-  import { closeTab, createProgram, deleteProgram, editActive, EditHistory, graphOf, openProgram,
+  import { closeTab, createProgram, deleteProgram, editActive, EditHistory, graphOf, maxZoom, minZoom, openProgram,
     type Graph, type Workspace } from './features/workspace/programs'
-  import { saveWorkspace } from './features/workspace/local'
+  import { WorkspaceConflict, type SaveWorkspace } from './features/workspace/local'
 
-  let { initial, db, restored, restoreError }: { initial: Workspace; db?: IDBDatabase; restored: boolean; restoreError: string } = $props()
+  let { initial, save, restored, restoreError }: { initial: Workspace; save?: SaveWorkspace; restored: boolean; restoreError: string } = $props()
   let workspace = $state.raw(untrack(() => initial))
   const active = $derived(workspace.programs.find(p => p.id === workspace.active))
   const activeId = $derived(workspace.active)
@@ -45,7 +45,10 @@
   let tabs: HTMLElement
   let status = $state('Saving…')
   let revision = 0
+  let conflict = $state(false)
   let picker: HTMLInputElement
+  let importing: HTMLDialogElement
+  let reader: FileReader | undefined
   let fileError: HTMLDialogElement
   let failure = $state('')
   let busy = $state('')
@@ -79,8 +82,21 @@
     picker.value = ''
     if (!file) return
     void transfer('Importing JSON…', async () => {
-      const contents = await file.text()
-      switchTo(importJSON(workspace, contents))
+      const source = new FileReader()
+      reader = source
+      importing.showModal()
+      try {
+        const contents = await new Promise<string | null>((resolve, reject) => {
+          source.onload = () => resolve(String(source.result))
+          source.onabort = () => resolve(null)
+          source.onerror = () => reject(source.error)
+          source.readAsText(file)
+        })
+        if (contents !== null) switchTo(importJSON(workspace, contents))
+      } finally {
+        reader = undefined
+        importing.close()
+      }
     })
   }
 
@@ -90,13 +106,17 @@
   }
 
   $effect(() => {
-    if (!db) { status = 'Local storage unavailable. Changes are temporary.'; return }
+    if (conflict) { status = 'Newer workspace elsewhere. Export edits, then reload.'; return }
+    if (!save) { status = 'Local storage unavailable. Changes are temporary.'; return }
     if (restored && workspace === initial) { status = 'Saved locally'; return }
     const current = ++revision
     status = 'Saving…'
-    saveWorkspace(db, workspace).then(
+    save(workspace).then(
       () => { if (current === revision) status = 'Saved locally' },
-      () => { if (current === revision) status = 'Save failed. Changes are temporary.' },
+      error => {
+        if (error instanceof WorkspaceConflict) conflict = true
+        else if (current === revision) status = 'Save failed. Changes are temporary.'
+      },
     )
   })
 
@@ -391,8 +411,8 @@
                   <Check class={layout[panel] ? '' : 'invisible'}/>{panel}<kbd>{panel[0]}</kbd>
                 </button>
               {/each}
-              <button disabled={!active || viewport.zoom >= 2} onclick={() => { tools?.zoomIn(); closeMenu() }}>Zoom In</button>
-              <button disabled={!active || viewport.zoom <= 0.2} onclick={() => { tools?.zoomOut(); closeMenu() }}>Zoom Out</button>
+              <button disabled={!active || viewport.zoom >= maxZoom} onclick={() => { tools?.zoomIn(); closeMenu() }}>Zoom In</button>
+              <button disabled={!active || viewport.zoom <= minZoom} onclick={() => { tools?.zoomOut(); closeMenu() }}>Zoom Out</button>
               <button disabled={!nodes.length} onclick={() => { tools?.fit(); closeMenu() }}>Fit View</button>
               <button disabled={!active} onclick={() => { tools?.reset(); closeMenu() }}>Reset View</button>
               <button aria-pressed={grid} onclick={() => { grid = !grid; closeMenu() }}>Toggle Grid</button>
@@ -442,7 +462,7 @@
             isValidConnection={valid} onbeforeconnect={connect} onconnectstart={cancelClick}
             onconnectend={(_, state) => { if (!state.toHandle) clearIssue() }}
             onpaneclick={clearIssue} onclickconnectstart={clearIssue} clickConnect={true}
-            nodeDragThreshold={0} deleteKey={[]} multiSelectionKey={['Control', 'Meta']} minZoom={0.2} maxZoom={2}
+            nodeDragThreshold={0} deleteKey={[]} multiSelectionKey={['Control', 'Meta']} {minZoom} {maxZoom}
             forceColorMode="dark">
             {#if grid}<Background gap={21} size={1.8} patternColor="#354347" bgColor="var(--background)"/>{/if}
             <ViewportTools bind:this={tools} bind:grid zoom={viewport.zoom} empty={!nodes.length}/>
@@ -493,12 +513,16 @@
 </div>
 
 <footer class="flex items-center gap-2">
-  <HardDrive/><span class:warning={status.includes('temporary')} aria-live="polite">{busy || status}</span>
+  <HardDrive/><span class:warning={conflict || status.includes('temporary')} aria-live="polite">{busy || status}</span>
   <span class="ml-auto"></span><Workflow/> {nodes.length} {nodes.length === 1 ? 'node' : 'nodes'} <span class="divider"></span><Cable/> {edges.length} {edges.length === 1 ? 'connection' : 'connections'}
   <button class="icon" aria-label="Workspace guide" onclick={() => show('Workspace guide')}><CircleHelp/></button>
 </footer>
 
 <input hidden type="file" accept=".json,application/json" bind:this={picker} onchange={importFile}/>
+<dialog bind:this={importing} aria-labelledby="import-title" oncancel={() => reader?.abort()}>
+  <h2 id="import-title">Importing JSON…</h2>
+  <div class="actions flex justify-end"><button onclick={() => reader?.abort()}>Cancel</button></div>
+</dialog>
 <dialog bind:this={fileError} aria-labelledby="file-error">
   <h2 id="file-error">File operation failed</h2>
   <p role="alert" class="wrap-anywhere">{failure}</p>

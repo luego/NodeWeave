@@ -185,3 +185,28 @@ test('blank Number drafts survive autosave and exchange while execution still va
   await button(page, 'Run Program').click()
   await expect(page.getByRole('alert')).toContainText('finite number')
 })
+
+test('pending file reads cannot change the target of a destructive confirmation', async ({ page }) => {
+  const program = await json(page)
+  await page.evaluate(() => {
+    // Hold the result until cancellation so the test does not depend on disk speed.
+    const read = FileReader.prototype.readAsText
+    FileReader.prototype.readAsText = function (file) {
+      FileReader.prototype.readAsText = read
+      this.abort = () => this.dispatchEvent(new ProgressEvent('abort'))
+      window.addEventListener('finish-read', () => read.call(this, file), { once: true })
+    }
+  })
+  await upload(page, JSON.stringify({ ...program, name: 'Incoming' }))
+  await expect(page.getByRole('dialog')).toContainText('Importing JSON')
+  await page.keyboard.press('Escape')
+  await expect(page.getByText('Saved locally')).toBeVisible()
+  await button(page, 'File').click()
+  await expect(button(page, 'Import JSON')).toBeEnabled()
+  await button(page, 'Delete Program').click()
+  await page.evaluate(() => window.dispatchEvent(new Event('finish-read')))
+  await expect(page.getByRole('dialog')).toContainText('Untitled')
+  await page.getByRole('dialog').getByRole('button', { name: 'Delete Program' }).click()
+  await expect(page.getByText('No programs yet')).toBeVisible()
+  await expect(page.getByRole('tab')).toHaveCount(0)
+})

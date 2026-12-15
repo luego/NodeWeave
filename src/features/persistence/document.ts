@@ -2,7 +2,7 @@ import { planGraph } from '../../engine/graph/plan'
 import { ports } from '../../engine/nodes/ports'
 import type { GraphNode, Kind, NodeData } from '../../models/node'
 import type { GraphEdge } from '../../models/connection'
-import { availableName, openProgram, schemaVersion, type Program, type Workspace } from '../workspace/programs'
+import { availableName, maxZoom, minZoom, openProgram, schemaVersion, type Program, type Workspace } from '../workspace/programs'
 
 function record(value: unknown, field: string): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new Error(`Expected an object for ${field}.`)
@@ -65,7 +65,7 @@ export function readProgram(value: unknown): Program {
   if (!name) throw new Error('A program name is required.')
   const viewport = record(raw.viewport, 'viewport')
   const zoom = finite(viewport.zoom, 'zoom')
-  if (zoom < 0.2 || zoom > 2) throw new Error('Zoom must be between 0.2 and 2.')
+  if (zoom < minZoom || zoom > maxZoom) throw new Error(`Zoom must be between ${minZoom} and ${maxZoom}.`)
   if (!Array.isArray(raw.nodes) || !Array.isArray(raw.edges)) throw new Error('Expected nodes and edges arrays.')
   const graph = { nodes: raw.nodes.map(readNode), edges: raw.edges.map(readEdge) }
   const plan = planGraph(graph, 'draft')
