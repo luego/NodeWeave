@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 304 146" fill="none" stroke-linejoin="round" stroke-linecap="round">
+  <defs>
+    <g id="cube" stroke="currentColor" stroke-width="1.8">
+      <path fill="#152a2a" d="M0-33 30-16V17L0 34-30 17V-16Z"/>
+      <path fill="currentColor" fill-opacity=".18" d="M0-33 30-16 0 1-30-16Z"/>
+      <path fill="currentColor" fill-opacity=".08" d="M0 34V1L-30-16V17Z"/>
+      <path d="M0 1 30-16"/>
+    </g>
+    <path id="cross" d="M-3 0H3M0-3V3" stroke-width="1.5"/>
+  </defs>
+  <g stroke="#42605f" stroke-dasharray="3 5">
+    <path d="m21 96 121 47 138-49M18 74 151 12l134 60"/>
+  </g>
+  <g stroke="#5b8a82"><use href="#cross" x="38" y="30"/><use href="#cross" x="208" y="122"/><use href="#cross" x="275" y="42"/></g>
+  <g stroke-width="2.2">
+    <path stroke="#46c8a7" d="M60 94C111 94 91 47 121 47"/>
+    <path stroke="#e5a84b" d="M183 47C216 47 194 94 244 94"/>
+    <path stroke="#338976" d="M80 102C122 102 115 121 152 121S182 102 225 102" stroke-dasharray="4 5"/>
+  </g>
+  <use href="#cube" transform="translate(152 47) scale(1.18)" color="#51d6b3"/>
+  <use href="#cube" transform="translate(57 94) scale(.75)" color="#69b8c7"/>
+  <use href="#cube" transform="translate(247 94) scale(.75)" color="#e5ad58"/>
+  <g fill="#111719" stroke-width="2.2">
+    <g stroke="#51d6b3"><circle cx="80" cy="94" r="4"/><circle cx="117" cy="47" r="4"/><circle cx="152" cy="121" r="4"/></g>
+    <g stroke="#e5ad58"><circle cx="187" cy="47" r="4"/><circle cx="224" cy="94" r="4"/></g>
+  </g>
+</svg>
