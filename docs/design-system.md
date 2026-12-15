@@ -26,3 +26,7 @@ The dotted grid follows the viewport. Use the lower-left toolbar for zoom, reset
 
 
 Hollow inputs sit on the left and filled outputs on the right. Blue indicates Number, sage indicates String and amber indicates Boolean. Neutral Any labels resolve to a concrete type as connections constrain them. Each handle exposes its direction, name and type. Selected wires use a thicker dashed stroke and a selection count in Properties. An alert explains rejected attempts.
+
+## Execution
+
+The emerald Run action is disabled on an empty canvas. Reset becomes available after a run. Properties uses a numeric field, text area or Boolean selector. The canvas shows compact monospace values on input and display nodes, with full results in the scrollable Output panel. The panel pairs Idle, Completed and Failed with distinct icons and shows duration in milliseconds. A coral outline and a clickable node label identify failures. The number beside each label distinguishes nodes with identical names.

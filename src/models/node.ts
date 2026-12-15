@@ -11,7 +11,8 @@ export const library = {
 export type Category = keyof typeof library
 export type Kind = typeof library[Category][number]
 export type Point = { x: number; y: number }
-export type NodeData = { kind: Kind; label: string; notes: string }
+export type Value = number | string | boolean
+export type NodeData = { kind: Kind; label: string; notes: string; value?: Value | null }
 export type GraphNode = { id: string; position: Point; data: NodeData }
 
 export const categories = Object.keys(library) as Category[]

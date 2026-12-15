@@ -1,6 +1,6 @@
 <script lang="ts">
   import { SlidersHorizontal, SquareDashedMousePointer, Copy, Trash2 } from '@lucide/svelte'
-  import type { GraphNode, Point } from '../../models/node'
+  import type { GraphNode, Point, Value } from '../../models/node'
 
   let { selection, edgeCount, copy, remove, update }: {
     selection: GraphNode[]
@@ -10,6 +10,10 @@
     update: (node: GraphNode) => void
   } = $props()
   const node = $derived(selection[0])
+
+  function configure(value: Value | null) {
+    update({ ...node, data: { ...node.data, value } })
+  }
 
   function move(axis: keyof Point, input: HTMLInputElement) {
     if (Number.isFinite(input.valueAsNumber)) {
@@ -34,6 +38,23 @@
       {:else if selection.length === 1}
         {#key node.id}
           <h3>{node.data.kind}</h3>
+          {#if node.data.kind === 'Number'}
+            <label>Value<input type="number" step="any" required defaultValue={String(node.data.value ?? '')}
+              aria-invalid={node.data.value == null}
+              oninput={event => {
+                const number = event.currentTarget.valueAsNumber
+                configure(Number.isFinite(number) ? number : null)
+              }}/></label>
+            {#if node.data.value == null}<span class="warning">Enter a finite number.</span>{/if}
+          {:else if node.data.kind === 'String'}
+            <label>Value<textarea rows="2" value={String(node.data.value ?? '')}
+              oninput={event => configure(event.currentTarget.value)}></textarea></label>
+          {:else if node.data.kind === 'Boolean'}
+            <label>Value<select value={String(node.data.value)} onchange={event => configure(event.currentTarget.value === 'true')}>
+              <option value="true">true</option>
+              <option value="false">false</option>
+            </select></label>
+          {/if}
           <label>Label<input value={node.data.label} maxlength="80" placeholder={node.data.kind}
             oninput={event => update({ ...node, data: { ...node.data, label: event.currentTarget.value } })}/></label>
           <label>Notes<textarea value={node.data.notes} rows="3" maxlength="500" placeholder="Add a note…"
@@ -63,7 +84,8 @@
   .fields { padding: 0 15px; display: grid; gap: 16px; font-size: 12px }
   label, legend { color: var(--muted) }
   legend { margin-bottom: 6px }
-  input, textarea {
+  .warning { color: var(--error); margin-top: -12px }
+  input, textarea, select {
     display: block; margin-top: 5px; width: 100%; border-radius: 4px; padding: 7px;
     background: var(--chrome); border: 1px solid var(--border); color: var(--text); font-size: 13px;
   }

@@ -1,8 +1,8 @@
-import type { Kind, NodeData } from '../../models/node'
+import type { Kind, NodeData, Value } from '../../models/node'
 import { planGraph, type Graph, type GraphError } from '../graph/plan'
 import { ports, type PortType } from '../nodes/ports'
 
-export type Value = number | string | boolean
+export type { Value } from '../../models/node'
 export type Values = Readonly<Record<string, Value>>
 export type Operation = (inputs: Values, node: Readonly<{ id: string; data: Readonly<NodeData> }>) => Values
 export type Operations = Readonly<Partial<Record<Kind, Operation>>>

@@ -55,9 +55,24 @@ The separate diff review identified malformed records that could throw, incorrec
 
 Passed 44 unit, 13 integration and 15 Chromium regression tests. Standalone TypeScript compilation, strict Svelte checks and production build passed. Chromium was exercised on macOS, Linux was not tested. All graph components participate. Test-only operations verify the engine without enabling H4 node operations or controls.
 
+## H4 — Initial node library and execution controls
+
+- [x] Build and run mathematical expressions with configured inputs.
+- [x] Evaluate Boolean expressions and comparisons.
+- [x] Concatenate strings and measure their length.
+- [x] Select compatible values using a Boolean condition.
+- [x] Report division by zero with the responsible node and allow recovery.
+- [x] Cover all 17 operations with unit tests.
+- [x] Verify Run, Reset, timing, output values, validation and runtime diagnostics.
+
+### Review record
+
+Reviewed the Git diff, operations, configuration, separation of run state, input editing, error handling and Chromium screenshots. Sequential typing revealed that the controlled number field discarded a leading minus sign. Kept the native editing buffer while validating the numeric value. Prevented elevated wires from covering input values and reserved space for the toolbar when fitting results. Corrected the Boolean test to use the accessible combobox and reused the geometric wire selection helper for horizontal wires.
+
+Regression coverage includes signed decimals, empty text, false, zero, multiple outputs, errors and recovery, locating a failing node, preserving results during layout changes, clearing stale results after edits, narrow screens and reset without graph changes. Rechecked the corrected diff. Passed 78 unit tests, 15 integration tests, 22 Chromium tests, strict checks and the production build. Chromium ran on macOS. Linux was not tested. The single canvas is temporary.
+
 ## Pending explicit approval
 
-- [ ] H4 — Node operations and execution controls
 - [ ] H5 — Multiple visual programs
 - [ ] H6 — Persistence, import and export
 - [ ] H7 — Full verification and local demonstration programs

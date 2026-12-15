@@ -45,7 +45,9 @@ header { border-bottom: var(--line); position: relative; z-index: 3 }
 .divider { height: 17px; border-left: 1px solid var(--border); margin: 0 9px }
 header .icon[aria-pressed=true] { color: #61d2b5; background: #243a37 }
 header .icon svg { width: 18px; height: 18px }
-.run:disabled { padding-inline: 16px; color: #a3c5bc; background: #205448; font-weight: 600 }
+.run { padding-inline: 16px; color: white; background: #117660; font-weight: 600 }
+.run:enabled:hover { background: var(--primary) }
+.run:disabled { color: #a3c5bc; background: #205448 }
 .dropdown, dialog { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text) }
 .dropdown { position: absolute; top: calc(100% + 4px); padding: 4px; width: 205px }
 .dropdown button { width: 100%; justify-content: flex-start }
@@ -89,7 +91,7 @@ h1 { font-size: clamp(21px, 2vw, 28px); font-weight: 620; letter-spacing: -.8px;
 .actions button { background: var(--surface); border: 1px solid var(--border); padding: 9px 15px; font-weight: 500 }
 .actions .primary { background: #117660; border-color: var(--primary); color: white }
 .actions .primary:hover { background: var(--primary) }
-.output { background: #161d20; height: clamp(115px, 20vh, 260px); border-top: var(--line); font-size: 12px }
+.output { flex: none; background: #161d20; height: clamp(115px, 20vh, 260px); border-top: var(--line); font-size: 12px }
 .output > div { padding-right: 7px }
 .output .tab { background: transparent; border: none; border-bottom: 2px solid var(--highlight); font-size: 13px; padding: 0 16px }
 .output p { padding: 15px 18px; font-family: ui-monospace, monospace }
@@ -104,14 +106,15 @@ dialog p { margin-top: 14px }
 @media (max-width: 759px) {
   aside { position: absolute; inset-block: 50px 28px; z-index: 2 }
   .properties { right: 0 }
-  nav > button, header .divider, header > div button:disabled { display: none }
+  nav > button, header .divider, .run span { display: none }
+  .run { padding-inline: 7px }
+  .brand { font-size: 0; gap: 0; margin-right: 5px }
   header, footer { padding: 0 6px }
-  .brand { margin-right: 5px }
   .dropdown { position: fixed; top: 46px; left: 50%; transform: translateX(-50%) }
 }
 @media (max-width: 480px) {
-  nav button { padding-inline: 6px }
-  .brand { font-size: 0; gap: 0 }
+  nav button { padding-inline: 4px }
+  header .icon { width: 26px }
   footer { gap: 4px; font-size: 10px }
   footer .divider { margin: 0 2px }
 }

@@ -1,6 +1,15 @@
 # NodeWeave
 
-NodeWeave is an offline-first visual programming environment under development. H3 adds a standalone TypeScript execution engine alongside the temporary graph editor. **Reloading clears the canvas.** The editor cannot run programs yet. The production node library and execution controls are scheduled for H4.
+NodeWeave is an offline-first visual programming environment under development. H4 supports building and running programs with 17 built-in nodes on one temporary canvas. **Reloading clears your work.** There is no program manager or local saving yet.
+
+## Run a calculation
+
+1. Add two Number nodes. Select each and set **Value** in Properties to 12.5 and −2 respectively.
+2. Add Multiply. Connect the two Number outputs to A and B, then connect Multiply to Display Result.
+3. Click **Run**. The display and Output panel show −25. Click a result or error label to locate the corresponding node.
+4. Change an input and run again. **Reset Execution** clears results, errors and duration and keeps your graph intact.
+
+Run checks all nodes, including disconnected branches. Output lists every Display Result. When there are none, it shows the values of nodes with no outgoing wires. Strings appear quoted so empty text and whitespace are visible. See the [operation reference](docs/execution-engine.md#built-in-operations) for details.
 
 ## Editing
 
@@ -18,7 +27,7 @@ Number, String and Boolean must match without conversion. **Any** marks a port a
 
 ## Standalone execution
 
-Run `npm run test -- tests/integration/execute.test.ts` to execute local graph fixtures without a browser. The [engine API](docs/execution-engine.md) accepts graph data and trusted synchronous operations. It validates the entire graph first and returns per-node results in dependency order or a structured error. H3 supplies operations in test fixtures only.
+Run `npm run test -- tests/integration/library.test.ts` to execute local graph fixtures without a browser. The [engine API](docs/execution-engine.md) accepts graph data and trusted synchronous operations. It validates the entire graph first and returns per-node results in dependency order or a structured error. Use the [built-in operation table](src/engine/nodes/operations.ts) for the same behavior as the editor.
 
 ## Local setup
 

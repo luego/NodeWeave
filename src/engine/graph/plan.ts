@@ -1,5 +1,6 @@
 import type { GraphNode } from '../../models/node'
 import type { GraphEdge } from '../../models/connection'
+import { configurationError } from '../nodes/configuration'
 import { ports } from '../nodes/ports'
 import { connectionRules } from '../validation/connections'
 
@@ -54,6 +55,8 @@ export function planGraph(graph: Graph): Plan {
     if (steps.has(node.id)) return invalid(`Duplicate node ID "${node.id}".`, node.id)
     if (typeof node.data?.kind !== 'string') return invalid('A node kind is required.', node.id)
     if (!Object.hasOwn(ports, node.data.kind)) return invalid(`Unknown node kind "${node.data.kind}".`, node.id)
+    const problem = configurationError(node.data)
+    if (problem) return invalid(problem, node.id)
     steps.set(node.id, { node, incoming: new Map(), dependents: [], waiting: 0 })
   }
 

@@ -1,3 +1,4 @@
+import { selectWire } from './wire'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
 const nodes = (page: Page) => page.locator('.svelte-flow__node')
@@ -24,16 +25,6 @@ async function wire(page: Page, from: number, to: number, input: string) {
   await page.mouse.down()
   await page.mouse.move(b.x, b.y, { steps: 12 })
   await page.mouse.up()
-}
-
-async function selectWire(page: Page) {
-  const point = await paths(page).first().evaluate(el => {
-    const path = el as SVGPathElement
-    const middle = path.getPointAtLength(path.getTotalLength() / 2).matrixTransform(path.getScreenCTM()!)
-    return { x: middle.x, y: middle.y }
-  })
-  await page.mouse.click(point.x, point.y)
-  await expect(page.getByText('1 connection selected')).toBeVisible()
 }
 
 test.beforeEach(async ({ page }) => {

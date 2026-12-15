@@ -6,7 +6,7 @@ Vite serves index.html. src/main.ts mounts App.svelte and loads the Tailwind and
 
 App binds the transient nodes, edges and viewport to Svelte Flow. The renderer manages pointer interactions, selection and measurements. NodeCard renders the category and configured text. ViewportTools uses the Flow context for viewport commands. Properties sends edits back by ID.
 
-The NodeWeave model in src/models/node.ts contains the catalog and plain typed records for identity, graph coordinates, kind, label and notes. src/features/graph-editor/edit.ts creates and copies records without UI imports. Its toModel projection drops renderer state before copying. The editor converts the viewport center into graph space when inserting a node. Pan and zoom do not rewrite graph positions. The integration suite exercises JSON round trips without mounting Svelte or loading an engine.
+The NodeWeave model in src/models/node.ts contains the catalog and plain typed records for identity, graph coordinates, kind, label, notes and configured input value. src/features/graph-editor/edit.ts creates and copies records without UI imports. Its toModel projection drops renderer state before copying. The editor converts the viewport center into graph space when inserting a node. Pan and zoom do not rewrite graph positions. The integration suite exercises JSON round trips without mounting Svelte.
 
 ## Ports and connections
 
@@ -16,7 +16,9 @@ The validator in src/engine/validation/connections.ts indexes accepted edges. A 
 
 ## Standalone execution
 
-The TypeScript planner in src/engine/graph/plan.ts validates the full graph and orders its dependencies. The runtime in src/engine/runtime/execute.ts checks operation availability, resolves inputs and collects per-node results. Operations are supplied separately by trusted application code. The H3 fixtures exercise this boundary directly in Node.js. The editor has no runtime dependency. See [execution behavior](execution-engine.md).
+The TypeScript planner in src/engine/graph/plan.ts validates the full graph and orders its dependencies. The runtime in src/engine/runtime/execute.ts checks operation availability, resolves inputs and collects per-node results. Operations are supplied separately by trusted application code. The built-in registry and configuration rules live in src/engine/nodes. Both the editor and Node.js tests use the same operations.
+
+The editor adapter in src/features/execution/run.ts measures the synchronous run. App holds its transient result separately from the node and edge arrays. Output and NodeCard read the run without adding runtime fields to the document. Value changes, additions, deletions and new connections invalidate the run. Moving or renaming nodes preserves it. See [execution behavior](execution-engine.md).
 
 ## Boundaries
 

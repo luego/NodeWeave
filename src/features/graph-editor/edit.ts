@@ -1,9 +1,10 @@
 import type { GraphNode, Kind, Point } from '../../models/node'
+import { initialData } from '../../engine/nodes/configuration'
 
 export const size = { width: 188, height: 152 }
 
 export function createNode(kind: Kind, position: Point): GraphNode {
-  return { id: crypto.randomUUID(), position, data: { kind, label: kind, notes: '' } }
+  return { id: crypto.randomUUID(), position, data: initialData(kind) }
 }
 
 // Keep Flow measurements, selection, and dragging flags out of the model.

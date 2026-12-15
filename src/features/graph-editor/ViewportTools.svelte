@@ -5,11 +5,13 @@
   let { zoom, empty, grid = $bindable() }: { zoom: number; empty: boolean; grid: boolean } = $props()
   const flow = useSvelteFlow()
   const store = useSvelteFlowStore()
+  const padding = { x: '6%', top: 24, bottom: 64 } as const
   export function cancelClick() { store.clickConnectStartHandle = null }
   export function zoomIn() { void flow.zoomIn() }
   export function zoomOut() { void flow.zoomOut() }
   export function reset() { void flow.setViewport({ x: 0, y: 0, zoom: 1 }) }
-  export function fit() { void flow.fitView({ padding: 0.2, maxZoom: 1.25 }) }
+  export function locate(id: string) { void flow.fitView({ nodes: [{ id }], maxZoom: 1.25, padding }) }
+  export function fit() { void flow.fitView({ padding, maxZoom: 1.25 }) }
 </script>
 
 <div class="tools nodrag nopan nowheel flex items-center">

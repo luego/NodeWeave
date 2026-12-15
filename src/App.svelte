@@ -1,7 +1,7 @@
 <script lang="ts">
   import { TriangleAlert, PanelLeft, PanelBottom, PanelRight, Play, RotateCcw, FileCode2,
-    Terminal, ChevronDown, Check, X, Keyboard, BookOpen,
-    Circle, Clock3, HardDrive, Workflow, Cable, CircleHelp } from '@lucide/svelte'
+    Check, X, Keyboard, BookOpen,
+    HardDrive, Workflow, Cable, CircleHelp } from '@lucide/svelte'
   import { tick } from 'svelte'
   import Explorer from './components/Explorer.svelte'
   import { initialLayout, panels, toggle, type Panel } from './features/workspace/layout'
@@ -16,6 +16,28 @@
   import { connectionRules } from './engine/validation/connections'
   import { withoutNodes, type GraphEdge } from './models/connection'
   import { setPortType } from './features/graph-editor/portTypes'
+
+  import Output from './features/execution/Output.svelte'
+  import { runProgram, type Run } from './features/execution/run'
+  import { setExecution } from './features/execution/context'
+
+  let run = $state.raw<Run>()
+  setExecution(() => run?.result)
+
+  function resetExecution() { run = undefined }
+
+  function execute() {
+    cancelClick()
+    layout.Output = true
+    if (width < 760) layout.Explorer = layout.Properties = false
+    run = runProgram({ nodes, edges })
+  }
+
+  function locate(id: string) {
+    nodes = nodes.map(n => ({ ...n, selected: n.id === id }))
+    edges = edges.map(edge => ({ ...edge, selected: false }))
+    tools.locate(id)
+  }
 
   const nodeTypes = { card: NodeCard }
   let nodes = $state.raw<FlowNode<NodeData>[]>([])
@@ -35,6 +57,7 @@
 
   function connect(edge: FlowConnection) {
     if (!valid(edge) || !edge.sourceHandle || !edge.targetHandle) return false
+    resetExecution()
     return { ...edge, sourceHandle: edge.sourceHandle, targetHandle: edge.targetHandle, id: crypto.randomUUID() }
   }
 
@@ -53,6 +76,7 @@
   let grid = $state(true)
 
   async function insert(items: GraphNode[]) {
+    resetExecution()
     cancelClick()
     edges = edges.map(edge => edge.selected ? { ...edge, selected: false } : edge)
     nodes = [
@@ -78,6 +102,7 @@
 
   function copy() { if (selection.length) void insert(duplicate(selection)) }
   function remove() {
+    if (selection.length || selectedEdges.length) resetExecution()
     cancelClick()
     const removed = new Set(selection.map(n => n.id))
     edges = withoutNodes(edges.filter(edge => !edge.selected), removed)
@@ -89,6 +114,7 @@
     edges = edges.map(edge => ({ ...edge, selected: true }))
   }
   function update(node: GraphNode) {
+    if (nodes.find(n => n.id === node.id)?.data.value !== node.data.value) resetExecution()
     nodes = nodes.map(n => n.id === node.id ? { ...n, data: node.data, position: node.position } : n)
   }
 
@@ -121,7 +147,7 @@
   function keydown(event: KeyboardEvent) {
     if (event.key === 'Escape') { closeMenu(); cancelClick() }
     if (dialog.open || event.repeat || event.altKey || event.isComposing ||
-        (event.target instanceof HTMLElement && event.target.closest('input, textarea, [contenteditable]'))) return
+        (event.target instanceof HTMLElement && event.target.closest('input, textarea, select, [contenteditable]'))) return
     if (event.ctrlKey || event.metaKey) {
       const key = event.key.toLowerCase()
       if (key === 'a' || key === 'd') {
@@ -191,8 +217,8 @@
         aria-pressed={layout[panel]} onclick={() => change(panel)}><Icon/></button>
     {/each}
     <span class="divider"></span>
-    <button class="run" disabled aria-label="Run Program"><Play size={14} fill="currentColor"/>Run</button>
-    <button class="icon" disabled aria-label="Reset Execution"><RotateCcw/></button>
+    <button class="run" disabled={!nodes.length} onclick={execute} title="Run Program" aria-label="Run Program"><Play size={14} fill="currentColor"/><span>Run</span></button>
+    <button class="icon" disabled={!run} onclick={resetExecution} title="Reset Execution" aria-label="Reset Execution"><RotateCcw/></button>
   </div>
 </header>
 
@@ -202,7 +228,7 @@
     <div class="tabs"><div class="tab"><FileCode2/>Untitled</div></div>
     <section class="canvas" aria-label="Graph editor" bind:this={canvas}>
       <!-- Let NodeWeave explain direction errors as well as type and cycle errors. -->
-      <SvelteFlow connectionMode={ConnectionMode.Loose} bind:nodes bind:edges bind:viewport {nodeTypes}
+      <SvelteFlow elevateEdgesOnSelect={false} connectionMode={ConnectionMode.Loose} bind:nodes bind:edges bind:viewport {nodeTypes}
         isValidConnection={valid} onbeforeconnect={connect} onconnectstart={cancelClick}
         onconnectend={(_, state) => { if (!state.toHandle) clearIssue() }}
         onpaneclick={clearIssue} onclickconnectstart={clearIssue} clickConnect={true}
@@ -234,15 +260,7 @@
       {/if}
     </section>
     {#if layout.Output}
-      <section class="output" aria-label="Output">
-        <div class="flex items-center">
-          <h2 class="tab"><Terminal/>Output</h2>
-          <span class="ml-auto flex items-center gap-2"><Circle size={9}/>Idle</span>
-          <span class="divider"></span><Clock3 size={14}/> <span class="mx-2">— ms</span>
-          <button class="icon" aria-label="Hide output" onclick={() => change('Output')}><ChevronDown/></button>
-        </div>
-        <p><span>›</span> No output yet</p>
-      </section>
+      <Output {run} {nodes} {edges} {locate} hide={() => change('Output')}/>
     {/if}
   </main>
   {#if layout.Properties}
@@ -262,7 +280,7 @@
     <button class="icon" aria-label="Close" onclick={() => dialog.close()}><X/></button>
   </div>
   {#if help === 'Workspace guide'}
-    <p>This editor preview uses a temporary canvas. Reloading clears your work. Execution is unavailable.</p>
+    <p>This editor preview uses a temporary canvas. Reloading clears your work. Set input values in Properties, connect the result to Display Result, then press Run. Reset clears results and errors without changing your graph.</p>
     <p>Drag from a filled output on the right to a matching input on the left, or click both ports. Any accepts a Number, String or Boolean. Click a wire and press Delete to disconnect it.</p>
     <p>Click a library item to add it. Drag nodes to move them or drag the background to pan. Scroll to zoom. Select a node to edit its label, notes and position in Properties.</p>
   {:else}
