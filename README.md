@@ -1,6 +1,6 @@
 # NodeWeave
 
-NodeWeave is an offline-first visual programming environment under development. H2 provides one temporary graph editor with typed connections. **Reloading clears the canvas.** Program management, persistence, input values and execution are outside this milestone.
+NodeWeave is an offline-first visual programming environment under development. H3 adds a standalone TypeScript execution engine alongside the temporary graph editor. **Reloading clears the canvas.** The editor cannot run programs yet. The production node library and execution controls are scheduled for H4.
 
 ## Editing
 
@@ -15,6 +15,10 @@ NodeWeave is an offline-first visual programming environment under development. 
 Drag a filled output on the right to a hollow input on the left, or click the ports in sequence. Escape cancels a pending click. Each input accepts one wire. An output can feed multiple inputs. Select a wire and use Delete, Backspace, Properties or Edit to remove it. Deleting nodes removes their attached wires. Duplicate copies node configurations only.
 
 Number, String and Boolean must match without conversion. **Any** marks a port awaiting one of those types. Equal compares matching types. Select requires a Boolean condition and matching choices and result. Display Result accepts any one type. Removing a wire releases constraints that no other wire imposes. The editor explains rejected connections, including cycles, without changing the graph.
+
+## Standalone execution
+
+Run `npm run test -- tests/integration/execute.test.ts` to execute local graph fixtures without a browser. The [engine API](docs/execution-engine.md) accepts graph data and trusted synchronous operations. It validates the entire graph first and returns per-node results in dependency order or a structured error. H3 supplies operations in test fixtures only.
 
 ## Local setup
 

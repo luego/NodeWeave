@@ -87,3 +87,8 @@ test('rejects joining differently constrained Select groups in either direction'
   expect(error(wire('first', 'second', 'false'))).toMatch(/String.*Number/)
   expect(error(wire('second', 'first', 'false'))).toMatch(/Number.*String/)
 })
+
+test('the editor still prioritizes occupied inputs over type conflicts', () => {
+  const { error } = connectionRules(nodes, [wire('n', 'plus')])
+  expect(error(wire('s', 'plus'))).toMatch(/already connected/)
+})

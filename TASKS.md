@@ -40,9 +40,23 @@ Reviewed the Git diff, renderer callbacks, typed port definitions, validation, d
 
 Rechecked the corrections. Verification covered primitive mismatches, shared Equal and Select constraints, fan-out, duplicate inputs, self-links, indirect cycles, edge selection, node moves and deletion. The editor remains temporary. No execution engine is included. Chromium ran on macOS, with Linux untested.
 
+## H3 — Standalone execution engine
+
+- [x] Execute typed graphs in Node.js without the graphical editor.
+- [x] Produce deterministic results and evaluate each node once per run.
+- [x] Reject invalid graphs before evaluation and identify responsible nodes, including cycle members.
+- [x] Report missing required inputs by node and port.
+- [x] Keep the supplied graph unchanged and isolate run results.
+- [x] Automate dependency ordering, value propagation and failure checks.
+
+### Review record
+
+The separate diff review identified malformed records that could throw, incorrect attribution of invalid source handles, unsafe formatting of non-Error exceptions and a changed H2 error priority. Seven new cases reproduced these issues. Added validation guards, endpoint-specific diagnostics, safe exception formatting and the original editor priority. Replaced an ES2023 test helper with an ES2022-compatible copy and reverse. Reviewed the corrected diff and reran checks.
+
+Passed 44 unit, 13 integration and 15 Chromium regression tests. Standalone TypeScript compilation, strict Svelte checks and production build passed. Chromium was exercised on macOS, Linux was not tested. All graph components participate. Test-only operations verify the engine without enabling H4 node operations or controls.
+
 ## Pending explicit approval
 
-- [ ] H3 — Standalone execution engine
 - [ ] H4 — Node operations and execution controls
 - [ ] H5 — Multiple visual programs
 - [ ] H6 — Persistence, import and export
