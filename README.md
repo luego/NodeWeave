@@ -10,6 +10,14 @@ NodeWeave is an offline-first visual programming environment under development. 
 - Wait for **Saved locally** before reloading. This browser restores programs, open tabs, the active tab and each view on the same origin. Reloading clears history and execution results. Clearing site data removes local programs.
 - Use one browser window for editing. Concurrent windows can overwrite each other's changes. If local storage is unavailable, editing remains temporary. A failed write is retried with the next change.
 
+## Import and export
+
+Use **File → Export JSON** to download the active program, including unfinished work. **Import JSON** opens a new independent tab with its own ID. If the name is taken, NodeWeave adds a number such as `(2)`. An invalid file leaves the workspace unchanged. You can also import from the welcome screen when all tabs are closed.
+
+**Export SVG** and **Export PNG** include all nodes and wires, even outside the visible canvas. Both omit editor controls, selection and execution results. Choose SVG for scalable output. PNG normally renders at twice the graph resolution and scales down for very large layouts. Image export requires at least one node.
+
+Only JSON can be reopened for editing. Keep a downloaded copy before clearing site data. If a saved workspace fails validation, NodeWeave leaves the stored data intact and opens a temporary workspace. Export any temporary work before reloading.
+
 ## Run a calculation
 
 1. Add two Number nodes. Select each and set **Value** in Properties to 12.5 and −2 respectively.

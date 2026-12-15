@@ -14,7 +14,7 @@ A failure returns `{ ok: false, phase, error }`. The phase distinguishes validat
 
 ## Validation and ordering
 
-1. [planGraph](../src/engine/graph/plan.ts) checks node and connection IDs, known node kinds, input configuration, endpoints, port directions, type constraints and single-source inputs. It shares the editor's port rules. This check covers execution data. Import schema validation belongs to H6.
+1. [planGraph](../src/engine/graph/plan.ts) checks node and connection IDs, known node kinds, input configuration, endpoints, port directions, type constraints and single-source inputs. It shares the editor's port rules. After schema validation, the document reader uses draft mode to allow unwired inputs and explicitly blank Number values. Execution always uses the full checks.
 2. Count incoming wires and build a list of consumers for each producer. Two different inputs may depend on the same producer. Both wires count.
 3. Use Kahn's topological sort. Seed a FIFO queue with dependency-free nodes in document order. Append newly ready consumers in document order. Reordering the wires leaves this order unchanged. If nodes remain blocked, follow blocked predecessors to identify a member of a cycle.
 4. Require every declared input and an operation for every node before running any operation. All components participate, including disconnected branches. An empty graph succeeds with an empty map.

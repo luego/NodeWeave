@@ -32,3 +32,11 @@ The editor adapter in src/features/execution/run.ts measures the synchronous run
 The editor mounts after the local IndexedDB read. A new workspace starts with Untitled. A saved workspace can have zero documents or zero open tabs. The adapter in src/features/workspace/local.ts writes a single workspace snapshot per transaction so that the tab IDs and documents stay consistent. Only the latest write updates the save indicator. A failed initial read leaves the saved record untouched and launches a temporary workspace.
 
 The active document ID keys the Flow instance. Switching programs clears selection, pending connections and execution results. Each session history stores up to 100 graph snapshots, excluding viewport changes, selection, measurements and intermediate drag positions. Closing a tab retains its history. Deletion releases it. Undo and redo restore graph data without moving the viewport.
+
+## Program files and images
+
+The [document reader](../src/features/persistence/document.ts) rebuilds supported fields from untrusted JSON and IndexedDB records. Version 1 stores one program with its ID, name, creation and modification times in milliseconds, viewport (x, y, zoom), nodes and edges. The reader checks field types and limits, then validates graph structure through the planner. Unknown fields are discarded. Workspace restoration additionally checks identity, names, tab references and the active program. Invalid saved data disables writes for that session.
+
+Import preserves node and connection IDs, timestamps, configuration, labels, notes, layout and viewport. It assigns a new program ID and resolves name collisions before opening the tab. Selection, measured dimensions, editing history and execution data stay outside the file.
+
+The [image renderer](../src/features/persistence/image.ts) uses graph coordinates, shared card dimensions, port geometry and resolved types. It escapes user text and fits the SVG viewBox around every card and wire with 32 units of padding. PNG uses the same standalone SVG and a detached canvas. Raster size targets 2× with a 16,384 pixel side limit and a roughly 16 megapixel budget. Neither format changes the editor viewport.

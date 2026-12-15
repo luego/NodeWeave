@@ -2,7 +2,7 @@
   import { TriangleAlert, PanelLeft, PanelBottom, PanelRight, Play, RotateCcw, FileCode2,
     Check, X, Keyboard, BookOpen,
     HardDrive, Workflow, Cable, CircleHelp } from '@lucide/svelte'
-  import { tick, untrack } from 'svelte'
+  import { onMount, tick, untrack } from 'svelte'
   import Explorer from './components/Explorer.svelte'
   import { initialLayout, panels, toggle, type Panel } from './features/workspace/layout'
 
@@ -21,12 +21,14 @@
   import { runProgram, type Run } from './features/execution/run'
   import { setExecution } from './features/execution/context'
 
+  import { download, type Format } from './features/persistence/files'
+  import { importJSON } from './features/persistence/document'
   import ProgramDialog, { type Action } from './features/workspace/ProgramDialog.svelte'
   import { closeTab, createProgram, deleteProgram, editActive, EditHistory, graphOf, openProgram,
     type Graph, type Workspace } from './features/workspace/programs'
   import { saveWorkspace } from './features/workspace/local'
 
-  let { initial, db, restored }: { initial: Workspace; db?: IDBDatabase; restored: boolean } = $props()
+  let { initial, db, restored, restoreError }: { initial: Workspace; db?: IDBDatabase; restored: boolean; restoreError: string } = $props()
   let workspace = $state.raw(untrack(() => initial))
   const active = $derived(workspace.programs.find(p => p.id === workspace.active))
   const activeId = $derived(workspace.active)
@@ -40,6 +42,49 @@
   let tabs: HTMLElement
   let status = $state('Saving…')
   let revision = 0
+  let picker: HTMLInputElement
+  let fileError: HTMLDialogElement
+  let failure = $state('')
+  let busy = $state('')
+
+  onMount(() => {
+    if (!restoreError) return
+    failure = `Could not restore the workspace. ${restoreError} Saved data is unchanged. Export temporary edits as JSON before reloading.`
+    fileError.showModal()
+  })
+
+  function chooseFile() {
+    closeMenu()
+    picker.click()
+  }
+
+  async function transfer(action: string, task: () => Promise<void>) {
+    closeMenu()
+    busy = action
+    try {
+      await task()
+    } catch (error) {
+      failure = error instanceof Error ? error.message : 'Check the file and try again.'
+      fileError.showModal()
+    } finally {
+      busy = ''
+    }
+  }
+
+  function importFile() {
+    const file = picker.files?.[0]
+    picker.value = ''
+    if (!file) return
+    void transfer('Importing JSON…', async () => {
+      const contents = await file.text()
+      switchTo(importJSON(workspace, contents))
+    })
+  }
+
+  function exportFile(format: Format) {
+    const program = active
+    if (program) void transfer('Exporting ' + format + '…', () => download(program, format))
+  }
 
   $effect(() => {
     if (!db) { status = 'Local storage unavailable. Changes are temporary.'; return }
@@ -316,6 +361,12 @@
               {#each (['Rename Program', 'Duplicate Program', 'Delete Program'] as const) as action}
                 <button disabled={!active} onclick={() => { closeMenu(); command.show(action, active?.name) }}>{action}</button>
               {/each}
+              <hr class="my-1 border-[var(--border)]"/>
+              <button disabled={!!busy} onclick={chooseFile}>Import JSON</button>
+              {#each (['JSON', 'SVG', 'PNG'] as const) as format}
+                <button disabled={!!busy || !active || (format !== 'JSON' && !nodes.length)}
+                  onclick={() => exportFile(format)}>Export {format}</button>
+              {/each}
             {:else if name === 'Edit'}
               <button disabled={!active || !history?.available('undo')} onclick={() => step('undo')}>Undo</button>
               <button disabled={!active || !history?.available('redo')} onclick={() => step('redo')}>Redo</button>
@@ -408,8 +459,9 @@
             </div>
           {:else}
             <p>{workspace.programs.length ? 'Reopen a program in Explorer or start a new one.' : 'Create your first visual program.'}</p>
-            <div class="actions flex gap-3">
+            <div class="actions flex flex-wrap justify-center gap-3">
               <button class="primary" onclick={() => command.show('New Program')}>Create program</button>
+              <button disabled={!!busy} onclick={chooseFile}>Import JSON</button>
               {#if workspace.programs.length}
                 <button onclick={focusPrograms}>Open program</button>
               {/if}
@@ -428,10 +480,17 @@
 </div>
 
 <footer class="flex items-center gap-2">
-  <HardDrive/><span class:warning={status.includes('temporary')} aria-live="polite">{status}</span>
+  <HardDrive/><span class:warning={status.includes('temporary')} aria-live="polite">{busy || status}</span>
   <span class="ml-auto"></span><Workflow/> {nodes.length} {nodes.length === 1 ? 'node' : 'nodes'} <span class="divider"></span><Cable/> {edges.length} {edges.length === 1 ? 'connection' : 'connections'}
   <button class="icon" aria-label="Workspace guide" onclick={() => show('Workspace guide')}><CircleHelp/></button>
 </footer>
+
+<input hidden type="file" accept=".json,application/json" bind:this={picker} onchange={importFile}/>
+<dialog bind:this={fileError} aria-labelledby="file-error">
+  <h2 id="file-error">File operation failed</h2>
+  <p role="alert" class="wrap-anywhere">{failure}</p>
+  <div class="actions flex justify-end"><button onclick={() => fileError.close()}>Close</button></div>
+</dialog>
 
 <dialog bind:this={dialog} aria-labelledby="help-title">
   <div class="flex items-center justify-between">
@@ -440,6 +499,7 @@
   </div>
   {#if help === 'Workspace guide'}
     <p>Use File to manage programs. Closing a tab keeps the program in Explorer. Changes save locally in this browser. Set input values in Properties, connect the result to Display Result, then press Run. Reset clears results and errors without changing your graph.</p>
+    <p>File → Export JSON downloads the active program. Import JSON opens a separate copy. SVG and PNG include the entire graph at any zoom.</p>
     <p>Drag from a filled output on the right to a matching input on the left, or click both ports. Any accepts a Number, String or Boolean. Click a wire and press Delete to disconnect it.</p>
     <p>Click a library item to add it. Drag nodes to move them or drag the background to pan. Scroll to zoom. Select a node to edit its label, notes and position in Properties.</p>
   {:else}

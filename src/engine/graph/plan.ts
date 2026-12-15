@@ -44,7 +44,8 @@ function cycleMember(start: Step, steps: Map<string, Step>): string {
   return current.node.id
 }
 
-export function planGraph(graph: Graph): Plan {
+// A saved draft can have unwired inputs and an explicitly blank Number.
+export function planGraph(graph: Graph, mode: 'execute' | 'draft' = 'execute'): Plan {
   if (!Array.isArray(graph?.nodes) || !Array.isArray(graph.edges)) {
     return invalid('A graph needs node and connection arrays.')
   }
@@ -56,7 +57,8 @@ export function planGraph(graph: Graph): Plan {
     if (typeof node.data?.kind !== 'string') return invalid('A node kind is required.', node.id)
     if (!Object.hasOwn(ports, node.data.kind)) return invalid(`Unknown node kind "${node.data.kind}".`, node.id)
     const problem = configurationError(node.data)
-    if (problem) return invalid(problem, node.id)
+    const blank = mode === 'draft' && node.data.kind === 'Number' && node.data.value === null
+    if (problem && !blank) return invalid(problem, node.id)
     steps.set(node.id, { node, incoming: new Map(), dependents: [], waiting: 0 })
   }
 
@@ -97,6 +99,7 @@ export function planGraph(graph: Graph): Plan {
     return invalid(`Circular dependency involving node "${id}".`, id)
   }
 
+  if (mode === 'draft') return { ok: true, steps: ready, resolve: rules.resolve }
   for (const { node, incoming } of ready) {
     for (const port of ports[node.data.kind].inputs) {
       if (!incoming.has(port.id)) {

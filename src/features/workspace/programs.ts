@@ -2,6 +2,7 @@ import type { GraphNode, Point } from '../../models/node'
 import type { GraphEdge } from '../../models/connection'
 import { toModel } from '../graph-editor/edit'
 
+export const schemaVersion = 1
 export type Graph = { nodes: GraphNode[]; edges: GraphEdge[] }
 export type Program = Graph & {
   id: string
@@ -39,7 +40,7 @@ export function deleteProgram(state: Workspace, id: string): Workspace {
 export function createProgram(state: Workspace, name: string, source?: Program): Workspace {
   const now = Date.now()
   const program: Program = {
-    id: crypto.randomUUID(), name: name.trim(), createdAt: now, modifiedAt: now, schemaVersion: 1,
+    id: crypto.randomUUID(), name: name.trim(), createdAt: now, modifiedAt: now, schemaVersion,
     viewport: source ? { ...source.viewport } : { x: 0, y: 0, zoom: 1 },
     ...(source ? graphOf(source) : { nodes: [], edges: [] }),
   }

@@ -41,3 +41,7 @@ export function insertionPoint(nodes: GraphNode[], center: Point, width: number,
   }
   return { x, y: origin.y }
 }
+
+export function portY(index: number, count: number) {
+  return 111 + (index - (count - 1) / 2) * 24
+}

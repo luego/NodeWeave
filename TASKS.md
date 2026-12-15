@@ -87,7 +87,21 @@ Reviewed staged and new files, editor bindings, model boundaries, storage transa
 
 Passed 81 unit tests, 15 integration tests, 30 Chromium tests, strict checks with zero diagnostics and the production build. Browser checks ran on macOS. Linux remains unverified. Autosave covers one workspace per origin with a single editing window. History and results are session-only.
 
+## H6 — Persistence, import and export
+
+- [x] Verify local autosave and recovery from IndexedDB without runtime results.
+- [x] Round-trip versioned JSON with supported graph properties and independent identity.
+- [x] Execute an imported program after reload.
+- [x] Explain invalid documents without changing existing programs.
+- [x] Preserve document state, selection, viewport and results during export.
+- [x] Download named SVG and PNG images of the complete graph without editor UI.
+
+### Review record
+
+Reviewed the staged diff, planner and editor boundaries, document validation, download cleanup, error handling, generated PNG and Chromium screenshots. Corrected same-row return wires that could hide behind cards and name truncation that could split emoji. Added a specific recovery message for invalid saved workspaces and confirmed that temporary edits leave the original record intact. Reviewed the corrected diff and repeated affected checks.
+
+Verified 104 unit tests, 16 integration tests, 35 Chromium tests, zero strict check diagnostics and a successful production build. Chromium decoded both downloads and checked pixels on offscreen cards and their wire. Tested malformed JSON, unsupported schemas, empty workspaces, blank drafts, independent imports and execution after reload. Browser checks ran on macOS. Linux remains unverified. Concurrent editing windows still share one local record.
+
 ## Pending explicit approval
 
-- [ ] H6 — Persistence, import and export
 - [ ] H7 — Full verification and local demonstration programs

@@ -49,7 +49,7 @@ header .icon svg { width: 18px; height: 18px }
 .run:enabled:hover { background: var(--primary) }
 .run:disabled { color: #a3c5bc; background: #205448 }
 .dropdown, dialog { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; color: var(--text) }
-.dropdown { position: absolute; top: calc(100% + 4px); padding: 4px; width: 205px }
+.dropdown { position: absolute; top: calc(100% + 4px); padding: 4px; width: 205px; max-height: calc(100dvh - 54px); overflow-y: auto }
 .dropdown button { width: 100%; justify-content: flex-start }
 kbd { margin-left: auto; font: 12px monospace; background: var(--chrome); padding: 3px 6px; border-radius: 3px }
 aside { background: var(--panel); width: clamp(224px, 18vw, 298px); overflow: auto }

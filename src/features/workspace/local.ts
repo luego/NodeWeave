@@ -1,4 +1,7 @@
+import { readWorkspace } from '../persistence/document'
 import type { Workspace } from './programs'
+
+export class InvalidWorkspace extends Error {}
 
 export async function loadWorkspace() {
   const db = await new Promise<IDBDatabase>((resolve, reject) => {
@@ -13,12 +16,16 @@ export async function loadWorkspace() {
   })
   db.onversionchange = () => db.close()
   try {
-    const saved = await new Promise<Workspace | undefined>((resolve, reject) => {
+    const saved = await new Promise<unknown>((resolve, reject) => {
       const read = db.transaction('workspace').objectStore('workspace').get('current')
       read.onerror = () => reject(read.error)
       read.onsuccess = () => resolve(read.result)
     })
-    return { db, saved }
+    try {
+      return { db, saved: saved === undefined ? undefined : readWorkspace(saved) }
+    } catch (error) {
+      throw new InvalidWorkspace(error instanceof Error ? error.message : 'Invalid workspace data.')
+    }
   } catch (error) {
     db.close()
     throw error

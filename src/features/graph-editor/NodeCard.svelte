@@ -6,7 +6,7 @@
   import { getPortType } from './portTypes'
   import { getExecution } from '../execution/context'
   import { formatValue } from '../execution/run'
-  import { size } from './edit'
+  import { portY, size } from './edit'
 
   let { id, data, selected }: { id: string; data: NodeData; selected: boolean } = $props()
   const execution = getExecution()
@@ -35,7 +35,7 @@
   {#each [definition.inputs, definition.outputs] as group, side}
     {#each group as port, index}
       {@const type = resolve(id, port.type)}
-      {@const top = 111 + (index - (group.length - 1) / 2) * 24}
+      {@const top = portY(index, group.length)}
       {@const description = (side ? 'Output' : 'Input') + ' ' + port.label + ' · ' + type}
       <div class="port" class:pending={pending?.nodeId === id && pending.id === port.id} class:output-port={side === 1} style:top={top + 'px'} data-type={type}>
         {#if !side}<span>{port.label}</span>{/if}
