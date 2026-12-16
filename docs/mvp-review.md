@@ -1,12 +1,14 @@
 # NodeWeave MVP acceptance review
 
-The 47 milestone criteria passed on the tested host. Overall platform verification is partial. Chromium on Linux remains **Not verified** because the available host runs macOS and has no local Linux runtime.
+All 47 milestone criteria passed. **Linux Chromium verification passed** on Ubuntu 24.04 in [GitHub Actions run 1](https://github.com/luego/NodeWeave/actions/runs/49680705694) at commit `a3cfc62`. The same suites passed locally on macOS.
 
 ## Verification environment
 
-Node.js 22.23.2 and npm 12.2.3. Both `npm install --offline --no-audit --no-fund` and `npm ci --offline --no-audit --no-fund` succeeded from the local cache. npm skipped two optional macOS fsevents install scripts. The tracked lockfile was unchanged. No new dependencies were required.
+The [Linux workflow](../.github/workflows/linux-chromium.yml) used Node.js 22.23.5 and npm 10.9.9. It ran `npm ci` and installed Playwright Chromium with its system dependencies. All five demos ran with the browser offline after the app loaded.
 
-| Check | Result |
+On macOS with Node.js 22.23.2 and npm 12.2.3, both `npm install --offline --no-audit --no-fund` and `npm ci --offline --no-audit --no-fund` succeeded from the local cache. npm skipped two optional macOS fsevents install scripts. The tracked lockfile was unchanged. No new dependencies were required.
+
+| Check | Result on both platforms |
 | --- | --- |
 | npm run test | 110 unit and 21 integration tests passed |
 | npm run check | 0 errors and 0 warnings |
