@@ -129,3 +129,9 @@ Rechecked the original requirements and all 47 milestone acceptance criteria. Th
 - Duplicating a long name could split an emoji. Reused the Unicode-safe suffix logic from import and tested the suggested name.
 
 Reviewed the implementation diff and surrounding code, corrected the import cancellation path to release controls immediately, inspected the revised diff and ran the full suites again. No dependency changes. Offline npm installation and clean installation, 110 unit tests, 21 integration tests, 42 Chromium tests on each server, strict checks and the production build passed. Linux Chromium remains unverified on the macOS host.
+
+## Linux Chromium verification
+
+Reviewed the workflow against the npm scripts, lockfile, Playwright configuration and acceptance matrix. Both browser modes bind port 4173, so they run sequentially with separate managed servers. The job uses read-only repository access, discards checkout credentials and installs Chromium with its Linux dependencies. CI rejects focused tests and uses two workers. No test assertions or runtime dependencies changed.
+
+Parsed the workflow and checked both browser commands and the preview environment. The local macOS run passed a clean offline install, strict checks, 110 unit tests, 21 integration tests, the production build and 42 Chromium tests per server with CI settings. Hosted results are tracked in the [acceptance review](docs/mvp-review.md).

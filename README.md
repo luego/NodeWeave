@@ -84,4 +84,6 @@ Use npm and Node.js 22.12+ (tested with 22.23.2). Install dependencies once with
 
 For browser testing, install the matching Chromium binary once with `npm exec -- playwright install chromium`. On Linux, use `npm exec -- playwright install --with-deps chromium` if system dependencies are missing. Stop any server on port 4173 before running the suite.
 
+The [Linux Chromium workflow](.github/workflows/linux-chromium.yml) runs on pushes and pull requests. It uses Ubuntu 24.04 and Node.js 22, installs locked dependencies and Chromium, checks types, runs Vitest, builds the app and runs Playwright against both servers in sequence. CI limits Playwright to two workers and rejects focused tests. Once the workflow is on the default branch, you can also run it manually from the Actions tab.
+
 See the [MVP acceptance review](docs/mvp-review.md), [architecture](docs/architecture.md), [engine design](docs/execution-engine.md), [design system](docs/design-system.md), [roadmap](docs/roadmap.md) and [task status](TASKS.md). Contributions follow [AGENTS.md](AGENTS.md). MIT licensed.
